@@ -96,6 +96,18 @@ svg.i{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:2;stroke
 #banner small{font-size:14px;white-space:pre;font-variant-numeric:tabular-nums}
 @keyframes unfurl{from{clip-path:inset(0 50%);opacity:0}to{clip-path:inset(0);opacity:1}}
 canvas.world{display:block;width:100%;max-height:44vh;object-fit:contain;border-radius:14px;margin-bottom:8px}
+#modal{z-index:9}
+.card>button.wide,.card>#pickGo~button{width:100%;margin-bottom:8px}
+.card>#pickGo~button{margin:8px 0 0}
+.classes{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px}
+.card button.class{display:flex;flex-direction:column;align-items:center;gap:2px;height:auto;padding:8px 8px 10px;text-align:center;border-radius:14px}
+.card button.class img{width:64px;height:64px}
+.card button.class b{font:400 19px var(--title);color:var(--amber)}
+.card button.class small{font-weight:500;font-size:12px;line-height:1.35;color:var(--mute);min-height:33px}
+.card button.class[aria-pressed=true]{border:2px solid var(--amber);padding:7px 7px 9px;background:#2a2f63}
+.meter{display:grid;grid-template-columns:44px 1fr;align-items:center;width:100%;font-size:11px;font-weight:500;text-align:left}
+.meter i{height:5px;border-radius:3px;background:linear-gradient(90deg,var(--teal) calc(var(--v)*25%),#0a0f27 0)}
+.skills{min-height:2.6em;font-size:14px}
 .hint{color:var(--mute);font-size:14px}
 .spots{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px;margin-bottom:10px}
 .card>button.main{width:100%}

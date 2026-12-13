@@ -22,6 +22,10 @@ Simpanan game tersimpan di peramban (localStorage).
 | HP | stik kiri untuk berjalan, tombol kanan untuk bertarung |
 | Komputer | WASD berjalan, J serang, K dan L jurus, Spasi berguling, E bicara, M peta |
 
+## Kelas pahlawan
+
+Ksatria, Barbar, Penyihir, dan Pemanah. Dipilih saat memulai game baru, dan bisa diganti lewat tas saat berada di desa.
+
 ## Struktur
 
 | Berkas | Isi |
@@ -31,6 +35,7 @@ Simpanan game tersimpan di peramban (localStorage).
 | `src/models.js`, `src/chars.js` | aset 3D dan animasi |
 | `src/actors.js` | makhluk, suara, musik |
 | `src/beasts.js` | model dan gerak monster |
+| `src/heroes.js` | kelas pahlawan dan layar pilih |
 | `src/game.js` | misi, pertarungan, kendali |
 | `src/ui.js` | potret tokoh, spanduk misi, peta dunia |
 | `build.py` | menyatukan `src/` menjadi `index.html` |

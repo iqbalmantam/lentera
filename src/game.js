@@ -6,16 +6,16 @@ const perk=k=>S.perks[k]||0;
 const DIFF={santai:{dmg:.6,hp:.8,name:'santai'},normal:{dmg:1,hp:1,name:'normal'},berat:{dmg:1.4,hp:1.3,name:'tantangan'}};
 const diff=()=>DIFF[S.diff]||DIFF.normal;
 const stat={
-  get maxHp(){return 100+(S.lvl-1)*16+S.armUp*30+perk('hp')*40},
-  get atk(){return 15+(S.lvl-1)*3+S.atkUp*6+perk('atk')*5},
-  get spd(){return 7*(1+perk('spd')*.1)},
+  get maxHp(){return Math.round((100+(S.lvl-1)*16+S.armUp*30+perk('hp')*40)*classOf().hp)},
+  get atk(){return Math.round((15+(S.lvl-1)*3+S.atkUp*6+perk('atk')*5)*classOf().atk)},
+  get spd(){return 7*(1+perk('spd')*.1)*classOf().spd},
   get crit(){return .08+perk('crit')*.1},
   get cdr(){return 1-Math.min(.45,perk('cdr')*.15)},
   get need(){return Math.round(45*Math.pow(S.lvl,1.35))}
 };
-const hero=character('knight',{blade:'1H_Sword',lantern:true,hide:['1H_Sword_Offhand','Rectangle_Shield','Round_Shield','Spike_Shield','2H_Sword','Knight_Helmet']});
-if(0)humanoid({lantern:true,pad:'#c9d4ee',glove:'#7a4a28',coat:'#2f62b8',trim:'#e8543f',hair:'#2b1b12',cape:'#e8543f',sword:'#ffb545',shield:'#2f62b8',belt:'#7a4a28'});
-scene.add(hero.g);xray(hero);
+let hero,heroId;
+function setHero(id){if(id===heroId)return;if(hero){scene.remove(hero.g);hero.mixer.stopAllAction()}heroId=id;hero=makeHero(id);scene.add(hero.g);xray(hero)}
+setHero('ksatria');
 const H={x:0,z:7,face:Math.PI,hp:100,atk:{t:1,combo:0},queued:false,cd:{spin:0,bolt:0,dodge:0},inv:0,dash:0,dx:0,dz:0,speed:0,combo:0,comboT:0,step:0};
 
 function persist(){
@@ -136,8 +136,9 @@ const slashGeo=new THREE.RingGeometry(1.1,2.5,24,1,-1.15,2.3);slashGeo.rotateX(-
 const slashMat=new THREE.MeshBasicMaterial({color:C('#ffe2a0'),transparent:true,opacity:0,side:THREE.DoubleSide,blending:THREE.AdditiveBlending,depthWrite:false});
 const slash=new THREE.Mesh(slashGeo,slashMat);scene.add(slash);
 const shots=[];
-function shoot(x,z,a,speed,color,dmg,friendly,size=.28){const m=new THREE.Mesh(ICO(size,1),emissive(color,2.6));glow(color,size*7,m,.75);const y=height(x,z)+1.2;m.position.set(x,y,z);scene.add(m);
-  shots.push({m,x,z,y,vx:Math.sin(a)*speed,vz:Math.cos(a)*speed,dmg,friendly,color,life:1.8,hit:new Set()})}
+function shoot(x,z,a,speed,color,dmg,friendly,size=.28,o={}){const m=new THREE.Mesh(ICO(size,1),emissive(color,2.6));glow(color,size*7,m,.75);const y=height(x,z)+1.2;m.position.set(x,y,z);scene.add(m);
+  if(o.arrow){m.scale.set(.55,.55,4);m.rotation.y=a}
+  shots.push({m,x,z,y,vx:Math.sin(a)*speed,vz:Math.cos(a)*speed,dmg,friendly,color,life:o.life||1.8,hit:new Set(),arrow:o.arrow,pierce:o.pierce,splash:o.splash})}
 const hazards=[];/* lingkaran bahaya bertunda */
 function hazard(x,z,r,delay,dmg,color){const a=decal(color,.28),b=decal(color);for(const m of[a,b]){m.position.set(x,height(x,z)+.18,z);scene.add(m)}b.scale.setScalar(r);hazards.push({x,z,r,delay,t:0,dmg,color,a,b})}
 
@@ -161,7 +162,7 @@ function killEnemy(e){
 }
 function gainXp(n){
   S.xp+=n;let up=0;while(S.xp>=stat.need){S.xp-=stat.need;S.lvl++;up++}
-  if(up){H.hp=stat.maxHp;SFX.level();shockwave(H.x,H.z,'#ffd35a',6,.7);burst(H.x,height(H.x,H.z)+1,H.z,'#ffd35a',40,6);pendingPerks+=up;if(S.lvl-up<2&&S.lvl>=2)toast('Jurus baru: Tebasan Cahaya',3200)}
+  if(up){H.hp=stat.maxHp;SFX.level();shockwave(H.x,H.z,'#ffd35a',6,.7);burst(H.x,height(H.x,H.z)+1,H.z,'#ffd35a',40,6);pendingPerks+=up;if(S.lvl-up<2&&S.lvl>=2)toast('Jurus baru: '+classOf().s1,3200)}
 }
 let pendingPerks=0;
 const PERKS=[['hp','Jantung Baja','+40 darah maksimum'],['atk','Bilah Tajam','+5 kekuatan serang'],['spd','Langkah Angin','+10% kecepatan lari'],['crit','Mata Elang','+10% peluang pukulan kritis'],['cdr','Pikiran Jernih','Jeda jurus 15% lebih singkat'],['life','Cahaya Pemulih','Pulihkan darah saat memukul']];
@@ -186,10 +187,12 @@ function nearestEnemy(range){let best=null,bd=range;for(const e of enemies){if(e
 function attack(){
   if(!playing||paused||cine>0)return;if(H.atk.t<.68){H.queued=true;return}
   H.combo=H.comboT>0?(H.combo+1)%3:0;H.comboT=1;H.atk={t:0,combo:H.combo,done:false};
-  const e=nearestEnemy(4.5);if(e){H.face=Math.atan2(e.x-H.x,e.z-H.z)}SFX.swing();
+  const ranged=classOf().ranged;H.atk.cast=!!ranged;
+  const e=nearestEnemy(ranged?15:4.5);if(e){H.face=Math.atan2(e.x-H.x,e.z-H.z)}ranged?SFX.bolt():SFX.swing();
 }
 function strikeNow(){
-  const heavy=H.atk.combo===2,reach=heavy?3.3:2.8,fx=Math.sin(H.face),fz=Math.cos(H.face);
+  const c=classOf(),heavy=H.atk.combo===2,reach=(heavy?3.3:2.8)+c.reach,fx=Math.sin(H.face),fz=Math.cos(H.face),q=c.ranged;
+  if(q){shoot(H.x+fx*.7,H.z+fz*.7,H.face,q.speed,q.color,stat.atk*(heavy?1.6:1),true,q.size*(heavy?1.6:1),{arrow:q.arrow,splash:q.splash&&heavy,pierce:q.arrow&&heavy,life:.8});return}
   for(const e of enemies.slice()){if(e.dead)continue;const dx=e.x-H.x,dz=e.z-H.z,d=Math.hypot(dx,dz);
     if(d>reach+e.kind.r)continue;if(d>e.kind.r+.6&&(dx*fx+dz*fz)/d<(heavy?.25:.1))continue;
     damageEnemy(e,stat.atk*(heavy?1.7:1),dx/(d||1),dz/(d||1))}
@@ -197,17 +200,26 @@ function strikeNow(){
 }
 function spin(){
   if(!playing||paused||cine>0||H.cd.spin>0||S.lvl<2)return;H.cd.spin=6*stat.cdr;H.atk={t:0,combo:1,done:true,spin:true};H.inv=Math.max(H.inv,.3);SFX.spin();
-  shockwave(H.x,H.z,'#ffd35a',5,.45);burst(H.x,height(H.x,H.z)+1,H.z,'#ffd35a',30,7);
-  for(const e of enemies.slice()){const dx=e.x-H.x,dz=e.z-H.z,d=Math.hypot(dx,dz);if(d<4.6+e.kind.r)damageEnemy(e,stat.atk*2.1,dx/(d||1),dz/(d||1))}
+  const id=S.cls||'ksatria';
+  if(id==='pemanah'){for(let n=0;n<14;n++)shoot(H.x,H.z,H.face+n/14*TAU,24,'#ffe9a8',stat.atk*1.7,true,.14,{arrow:true,pierce:true,life:.42});shockwave(H.x,H.z,'#ffe9a8',4,.35);return}
+  const R0={ksatria:4.6,barbar:5.2,penyihir:5.8}[id],power={ksatria:2.1,barbar:2.4,penyihir:1.7}[id],col={ksatria:'#ffd35a',barbar:'#ff8a3c',penyihir:'#9fdcff'}[id];
+  shockwave(H.x,H.z,col,R0+.4,.45);burst(H.x,height(H.x,H.z)+1,H.z,col,30,7);
+  for(const e of enemies.slice()){const dx=e.x-H.x,dz=e.z-H.z,d=Math.hypot(dx,dz);if(d<R0+e.kind.r){damageEnemy(e,stat.atk*power,dx/(d||1),dz/(d||1));if(id==='penyihir'&&!e.kind.boss&&!e.dead){e.stagger=1.7;e.cool=2.2;e.kx=e.kz=0}}}
 }
 const hasBolt=()=>S.main>=2;
 function bolt(){
   if(!playing||paused||cine>0||H.cd.bolt>0||!hasBolt())return;H.cd.bolt=3.5*stat.cdr;
   const e=nearestEnemy(18);if(e)H.face=Math.atan2(e.x-H.x,e.z-H.z);H.atk={t:0,combo:2,done:true,cast:true};SFX.bolt();
-  const n=S.main>=4?3:1;for(let i=0;i<n;i++)shoot(H.x,H.z,H.face+(i-(n-1)/2)*.22,20,'#ffd35a',stat.atk*1.6,true,.26);
+  const id=S.cls||'ksatria',fx=Math.sin(H.face),fz=Math.cos(H.face),more=S.main>=4;
+  if(id==='barbar'){const done=new Set();H.atk={t:0,combo:2,done:true};shake=Math.max(shake,.45);
+    for(const[i,d] of[2,4.6,7.2].entries())later(i*.1,()=>{const x=H.x+fx*d,z=H.z+fz*d;shockwave(x,z,'#ff8a3c',2.7,.35);burst(x,height(x,z)+.4,z,'#c99a5b',16,6);
+      for(const f of enemies.slice())if(!f.dead&&!done.has(f)&&dist(x,z,f.x,f.z)<2.5+f.kind.r){done.add(f);damageEnemy(f,stat.atk*(more?2.4:1.9));if(!f.kind.boss&&!f.dead){f.stagger=1;f.cool=1.6}}});return}
+  if(id==='pemanah'){for(let i=0,n=more?3:1;i<n;i++)shoot(H.x,H.z,H.face+(i-(n-1)/2)*.16,34,'#7dfff0',stat.atk*3,true,.24,{arrow:true,pierce:true});return}
+  if(id==='penyihir'){for(let i=0,n=more?5:3;i<n;i++)shoot(H.x,H.z,H.face+(i-(n-1)/2)*.24,19,'#c9a8ff',stat.atk*1.25,true,.26,{splash:true});return}
+  const n=more?3:1;for(let i=0;i<n;i++)shoot(H.x,H.z,H.face+(i-(n-1)/2)*.22,20,'#ffd35a',stat.atk*1.6,true,.26);
 }
 function dodge(){
-  if(!playing||paused||cine>0||H.cd.dodge>0)return;H.cd.dodge=1*stat.cdr;H.dash=.22;fovKick=1;H.inv=Math.max(H.inv,.38);
+  if(!playing||paused||cine>0||H.cd.dodge>0)return;H.cd.dodge=classOf().dodge*stat.cdr;H.dash=.22;fovKick=1;H.inv=Math.max(H.inv,.38);
   const m=moveInput();if(m.l>.1){H.dx=m.x/m.l;H.dz=m.z/m.l;H.face=Math.atan2(H.dx,H.dz)}else{H.dx=Math.sin(H.face);H.dz=Math.cos(H.face)}SFX.dodge();playOne(hero,'Dodge_Forward',.34);
 }
 function potion(){
@@ -240,7 +252,7 @@ function crystalCount(){return clamp(S.main-1,0,3)}
 function completeMain(){
   const q=MAIN[S.main];S.gold+=q.reward[1];S.main++;R={};SFX.quest();banner('Misi selesai',q.t,'+'+q.reward[0]+' XP   +'+q.reward[1]+' koin');gainXp(q.reward[0]);
   if(S.main>=2&&S.main<=4){const names=['Bara Api','Bara Surya','Bara Es'];toast(names[S.main-2]+' kembali ke Lentera Agung',4000)}
-  if(S.main===2)setTimeout(()=>toast('Jurus baru: Sinar Lentera',3200),4100);
+  if(S.main===2)setTimeout(()=>toast('Jurus baru: '+classOf().s2,3200),4100);
   persist();setupStage();
 }
 function setupStage(){
@@ -384,15 +396,19 @@ function openChest(it){S.chests.push(it.i);const g=40+it.i*10;S.gold+=g;S.pots++
 function interact(){if(near&&!paused){const f=near.fn;near=null;f()}}
 
 /* ================= tas & pengaturan ================= */
+function switchClass(id){const k=H.hp/stat.maxHp;S.cls=id;setHero(id);H.hp=stat.maxHp*k;H.atk={t:1,combo:0};H.queued=false;
+  burst(H.x,height(H.x,H.z)+1,H.z,'#ffd35a',30,5);shockwave(H.x,H.z,'#ffd35a',3,.4);SFX.level();toast('Kamu sekarang '+classOf().name+'.');persist()}
 function bag(){
   const list=el('div',undefined,'list');
   const add=(n,d,tag)=>{const r=el('div',undefined,'item'),l=el('div');l.append(el('b',n),el('small',d));r.append(l);if(tag)r.append(el('small',tag));list.append(r)};
   const q=MAIN[S.main];if(q)add(q.t,typeof q.d==='function'?q.d():q.d,'Utama');else add('Cerita tamat','Lembah Surya sudah damai.','Utama');
   for(const id in SIDE){const s=S.side[id];if(s)add(SIDE[id].t,s.state===2?'Selesai':SIDE[id].d(s),'Sampingan')}
   add('Peti harta',`Ditemukan ${S.chests.length} dari ${CHESTS.length}`);
-  add('Pahlawan',`Level ${S.lvl}, serang ${stat.atk}, darah ${stat.maxHp}, kritis ${Math.round(stat.crit*100)}%`);
+  const inVillage=dist(H.x,H.z,0,0)<23&&!R.wave&&!race&&!bossNow;
+  add(classOf().name,`Level ${S.lvl}, serang ${stat.atk}, darah ${stat.maxHp}, kritis ${Math.round(stat.crit*100)}%`);
   add('Bara',`${crystalCount()} dari 3 sudah kembali`);
-  modal('Catatan petualang',[list,el('p',''),btn('Tutup',closeModal,'main')]);
+  const swap=btn('Ganti pahlawan',()=>pickClass(S.cls,switchClass,'Ganti pahlawan'));swap.disabled=!inVillage;swap.className='wide';
+  modal('Catatan petualang',[list,el('p',inVillage?'Level, koin, dan misi tetap sama saat berganti.':'Ganti pahlawan hanya bisa di desa saat aman.','hint'),swap,btn('Tutup',closeModal,'main')]);
 }
 function settings(){
   modal('Pengaturan',[el('p','Permainan tersimpan otomatis.'),Object.assign(el('div',undefined,'list'),{}),el('p',''),btn('Kembali bermain',closeModal,'main')]);
@@ -463,17 +479,17 @@ function updateHero(dt){
     if(!busy){const a=Math.atan2(m.x,m.z);let d=((a-H.face+Math.PI*3)%TAU)-Math.PI;H.face+=d*Math.min(1,dt*14)}
     H.step+=sp*dt;if(H.step>1.6){H.step=0;if(!reduceMotion)burst(H.x,height(H.x,H.z)+.1,H.z,curArea==='salju'?'#ffffff':'#b9a27a',2,1)}}
   else H.speed=0;
-  if(H.atk.t<1){const dur=H.atk.spin?.45:H.atk.combo===2?.55:.38;H.atk.t+=dt/dur;
+  if(H.atk.t<1){const dur=H.atk.spin?.45:(H.atk.combo===2?.55:.38)*classOf().dur;H.atk.t+=dt/dur;
     if(!H.atk.done&&H.atk.t>=.45){H.atk.done=true;strikeNow()}}
   if(H.queued&&H.atk.t>=.68){H.queued=false;attack()}
   if((keys.KeyJ)&&H.atk.t>=1)attack();
   const y=height(H.x,H.z);hero.g.position.set(H.x,y,H.z);hero.g.rotation.y=H.face;
-  animHumanoid(hero,T,H.speed,H.atk.spin?null:H.atk);
+  animHumanoid(hero,T,H.speed,H.atk);
   hero.g.visible=H.inv>.56||H.inv<=0||Math.floor(T*16)%2===0;
-  const swing=H.atk.t<1&&!H.atk.spin&&H.atk.t>.3&&H.atk.t<.8;
+  const swing=!classOf().ranged&&H.atk.t<1&&!H.atk.spin&&H.atk.t>.3&&H.atk.t<.8;
   slash.position.set(H.x,y+1.05,H.z);slash.rotation.y=H.face;slashMat.opacity=swing?Math.max(0,Math.sin((H.atk.t-.3)*2*Math.PI))*.3:0;slash.scale.setScalar(H.atk.combo===2?1.3:1);
   heroLight.position.set(H.x,y+2.4,H.z);
-  trail.update(H.atk.t<1&&(H.atk.spin||(H.atk.t>.28&&H.atk.t<.7)),dt);
+  trail.update(!classOf().ranged&&H.atk.t<1&&(H.atk.spin||(H.atk.t>.28&&H.atk.t<.7)),dt);
   inFight=enemies.some(e=>!e.dead&&e.state==='chase'&&dist(H.x,H.z,e.x,e.z)<16);
   const lock=nearestEnemy(8);lockRing.visible=!!lock;if(lock){lockRing.position.set(lock.x,height(lock.x,lock.z)+.12,lock.z);lockRing.scale.setScalar(lock.kind.r*(1.25+Math.sin(T*7)*.08))}
 }
@@ -532,9 +548,11 @@ function bossSpecial(e){
     else{hazard(e.x,e.z,8.5,1.35,40,'#c04dff');if(low&&enemies.length<6){spawn('bayang',e.x+5,e.z,{tag:'quest',aggro:40});spawn('bayang',e.x-5,e.z,{tag:'quest',aggro:40})}}}
 }
 function updateFx(dt){
-  for(let i=shots.length-1;i>=0;i--){const s=shots[i];s.life-=dt;s.x+=s.vx*dt;s.z+=s.vz*dt;s.y=lerp(s.y,height(s.x,s.z)+1.2,dt*8);s.m.position.set(s.x,s.y,s.z);s.m.rotation.x+=dt*9;
+  for(let i=shots.length-1;i>=0;i--){const s=shots[i];s.life-=dt;s.x+=s.vx*dt;s.z+=s.vz*dt;s.y=lerp(s.y,height(s.x,s.z)+1.2,dt*8);s.m.position.set(s.x,s.y,s.z);if(!s.arrow)s.m.rotation.x+=dt*9;
     if(Math.random()<dt*22)burst(s.x,s.y,s.z,s.color,1,1);
-    if(s.friendly){for(const e of enemies){if(e.dead||s.hit.has(e))continue;if(dist(s.x,s.z,e.x,e.z)<e.kind.r+.55){s.hit.add(e);damageEnemy(e,s.dmg,s.vx/40,s.vz/40);s.life=Math.min(s.life,0);break}}}
+    if(s.friendly){for(const e of enemies){if(e.dead||s.hit.has(e))continue;if(dist(s.x,s.z,e.x,e.z)<e.kind.r+.55){s.hit.add(e);damageEnemy(e,s.dmg,s.vx/40,s.vz/40);
+          if(s.splash){shockwave(s.x,s.z,s.color,2.4,.28);for(const f of enemies.slice())if(f!==e&&!f.dead&&dist(s.x,s.z,f.x,f.z)<2.2+f.kind.r)damageEnemy(f,s.dmg*.6)}
+          if(!s.pierce){s.life=Math.min(s.life,0);break}}}}
     else if(dist(s.x,s.z,H.x,H.z)<.75){hurt(s.dmg);s.life=0}
     if(s.life<=0){burst(s.x,s.y,s.z,s.color,8,3);scene.remove(s.m);shots.splice(i,1)}}
   for(let i=hazards.length-1;i>=0;i--){const h=hazards[i];h.t+=dt;h.a.scale.setScalar(h.r*Math.min(1,h.t/h.delay));
@@ -568,7 +586,7 @@ let hudT=0,questHtml='';
 function updateHud(dt){
   const mh=stat.maxHp;$('hp').children[0].style.transform=`scaleX(${clamp(H.hp/mh,0,1)})`;$('hp').children[1].textContent=Math.ceil(H.hp)+' / '+mh;
   $('xp').children[0].style.transform=`scaleX(${clamp(S.xp/stat.need,0,1)})`;
-  for(const[id,k,max,locked] of[['bDodge','dodge',1,false],['bSpin','spin',6,S.lvl<2],['bBolt','bolt',3.5,!hasBolt()]]){const b=$(id);b.disabled=locked;b.querySelector('.cd').style.setProperty('--p',(H.cd[k]/(max*stat.cdr)*100)+'%')}
+  for(const[id,k,max,locked] of[['bDodge','dodge',classOf().dodge,false],['bSpin','spin',6,S.lvl<2],['bBolt','bolt',3.5,!hasBolt()]]){const b=$(id);b.disabled=locked;b.querySelector('.cd').style.setProperty('--p',(H.cd[k]/(max*stat.cdr)*100)+'%')}
   const a=$('act');findNear();a.hidden=!near;if(near&&a.textContent!==near.label)a.textContent=near.label;
   const o=objective(),ar=$('arrow');
   if(o&&dist(H.x,H.z,o.x,o.z)>9&&!bossNow){const d=dist(H.x,H.z,o.x,o.z),wa=Math.atan2(o.x-H.x,o.z-H.z),rel=wa-camYaw-Math.PI,w=$('game').clientWidth,h=$('game').clientHeight;
@@ -630,7 +648,7 @@ function frame(now){
   composer.render(dt);
 }
 function begin(state){
-  audioStart();S=state;S.side=S.side||{};S.perks=S.perks||{};S.chests=S.chests||[];
+  audioStart();S=state;S.cls=CLASSES[S.cls]?S.cls:'ksatria';setHero(S.cls);S.side=S.side||{};S.perks=S.perks||{};S.chests=S.chests||[];
   if(S.side.kurir&&S.side.kurir.state===1)delete S.side.kurir;
   playing=true;titleMode=false;paused=false;H.x=0;H.z=8.5;H.hp=stat.maxHp;H.face=Math.PI;camYaw=0;pendingPerks=0;
   enemies.slice().forEach(despawn);CAMPS.forEach(c=>c.wait=0);race=null;timers.length=0;cine=0;hitStop=0;$('cine').classList.remove('on');$('hud').classList.remove('cine');
@@ -638,7 +656,7 @@ function begin(state){
   $('title').hidden=true;$('hud').hidden=false;camPos.set(0,12,22);look.set(0,2,7);
   if(S.main===0)talk('Nyai Sekar (memanggil)',['Penjaga! Kemarilah, ke dekat Lentera Agung. Waktu kita tidak banyak.'],[['Datang']]);
 }
-$('bNew').onclick=()=>{if(saved&&!$('bNew').dataset.sure){$('bNew').dataset.sure=1;$('bNew').textContent='Tekan lagi, progres lama dihapus';return}const d=S.diff||(saved&&saved.diff);begin(fresh());S.diff=d;persist()};
+$('bNew').onclick=()=>{if(saved&&!$('bNew').dataset.sure){$('bNew').dataset.sure=1;$('bNew').textContent='Tekan lagi, progres lama dihapus';return}const d=S.diff||(saved&&saved.diff);pickClass('ksatria',cls=>{begin(Object.assign(fresh(),{cls}));S.diff=d;persist()})};
 $('bCont').onclick=()=>begin(JSON.parse(JSON.stringify(saved)));
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&playing){persist();releaseInput()}});
 
@@ -647,7 +665,7 @@ new ResizeObserver(resize).observe($('game'));loadPrefs();resize();
 $('load').hidden=true;$('title').hidden=false;offerContinue();
 renderer.setAnimationLoop(frame);
 flushProps();
-window.__g={openMap,travel,portrait,tryMove,colliders,get maxHp(){return stat.maxHp},hazards,stick,potion,bossIntro(t,x,z){H.x=x;H.z=z+9;bossSpawn(t,x,z)},perf(){renderer.info.autoReset=false;renderer.info.reset();frame(last+33);const r=renderer.info.render;const o={calls:r.calls,tris:r.triangles};renderer.info.autoReset=true;return o},spawn,step(){frame(last+1000/30)},reach(){const R0=.45,N=220,ok=(x,z)=>{if(!walkable(x,z))return false;const p={x,z};for(const c of colliders)pushOut(p,R0,c);return Math.hypot(p.x-x,p.z-z)<.05};const seen=new Set(['110,119']),q=[[110,119]];while(q.length){const[i,j]=q.pop();for(const[a,b] of[[1,0],[-1,0],[0,1],[0,-1]]){const u=i+a,v=j+b,k=u+','+v;if(u<0||v<0||u>=N||v>=N||seen.has(k)||!ok(u-110,v-110))continue;seen.add(k);q.push([u,v])}}
+window.__g={switchClass,pickClass,openMap,travel,portrait,tryMove,colliders,get maxHp(){return stat.maxHp},hazards,stick,potion,bossIntro(t,x,z){H.x=x;H.z=z+9;bossSpawn(t,x,z)},perf(){renderer.info.autoReset=false;renderer.info.reset();frame(last+33);const r=renderer.info.render;const o={calls:r.calls,tris:r.triangles};renderer.info.autoReset=true;return o},spawn,step(){frame(last+1000/30)},reach(){const R0=.45,N=220,ok=(x,z)=>{if(!walkable(x,z))return false;const p={x,z};for(const c of colliders)pushOut(p,R0,c);return Math.hypot(p.x-x,p.z-z)<.05};const seen=new Set(['110,119']),q=[[110,119]];while(q.length){const[i,j]=q.pop();for(const[a,b] of[[1,0],[-1,0],[0,1],[0,-1]]){const u=i+a,v=j+b,k=u+','+v;if(u<0||v<0||u>=N||v>=N||seen.has(k)||!ok(u-110,v-110))continue;seen.add(k);q.push([u,v])}}
 const near=(x,z,r)=>{for(let a=-r;a<=r;a++)for(let b=-r;b<=r;b++)if(Math.hypot(a,b)<=r&&seen.has((Math.round(x)+a+110)+','+(Math.round(z)+b+110)))return true;return false};
 const pts=[...CHESTS.map(c=>['peti',...c,2]),...MUSH.map(c=>['jamur',...c,1]),...ORE.map(c=>['bijih',...c,1]),...CP.map(c=>['cincin',...c,2]),...braziers.map(b=>['obor',b.x,b.z,2]),['patung',62,6,3],['akar',-72,8,3],['batu',62,-14,3],['ratu',0,-78,3],['raja',0,72,3],['dimas',-30,-74,3],['kemah',6,-48,4],...CAMPS.map(c=>[c.type,c.x,c.z,4])];
 return pts.filter(p=>!near(p[1],p[2],p[3])).map(p=>p.slice(0,3))},sim(sec){for(let i=0;i<sec*30;i++){const dt=1/30;T+=dt;curDt=dt;if(cine>0){cine-=dt;if(cine<=0){$('cine').classList.remove('on');$('hud').classList.remove('cine')}}if(playing&&!paused){updateHero(dt);updateEnemies(dt);updateFx(dt);updateItems(dt);updateStory(dt);updateTimers(dt);updateRace(dt);updateCamps(dt);findNear();if(pendingPerks>0&&H.hp>0)choosePerk()}}},pauseRender(v){renderer.setAnimationLoop(v?null:frame)},get paused(){return paused},get race(){return race},get pots(){return S.pots},get S(){return S},H,enemies,items,get boss(){return bossNow},get R(){return R},begin:()=>begin(fresh()),talkDone(){const b=$('talk').querySelector('.main');if(!$('talk').hidden&&b){b.click();return true}return false},

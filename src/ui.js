@@ -1,5 +1,6 @@
 /* ---------- potret tokoh ---------- */
 const FACE={'Nyai Sekar':['mage',{tint:'#ffe6c8',hide:['Spellbook','1H_Wand']}],'Pak Bram':LOOK.bram,'Kirana':LOOK.kirana,'Tono':LOOK.tono,
+  'Ksatria':['knight',{hide:CLASSES.ksatria.hide}],'Barbar':['barbarian',{tint:'#ffd9c2',hide:CLASSES.barbar.hide}],'Penyihir':['mage',{tint:'#ffc4cd',hide:CLASSES.penyihir.hide}],'Pemanah':['hooded',{tint:'#ffd89a',hide:CLASSES.pemanah.hide}],
   'Dimas':['rogue',{tint:'#ffd9c4',hide:WPN}],'Raja Gerhana':['warrior',{tint:'#8a62b0',eyes:'#ff4df0'}],'Patung Surya':null};
 const faces={};
 function portrait(name){
