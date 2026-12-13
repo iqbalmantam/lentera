@@ -1,7 +1,7 @@
 CDN='https://cdn.jsdelivr.net/npm/three@0.147.0/'
 libs=['build/three.min.js','examples/js/loaders/GLTFLoader.js','examples/js/utils/SkeletonUtils.js','examples/js/shaders/CopyShader.js','examples/js/shaders/LuminosityHighPassShader.js','examples/js/postprocessing/EffectComposer.js','examples/js/postprocessing/RenderPass.js','examples/js/postprocessing/ShaderPass.js','examples/js/postprocessing/UnrealBloomPass.js']
 page=open('src/page.html').read()
-js=''.join(open('src/%s.js'%n).read() for n in ['world','chars','actors','game'])
+js=''.join(open('src/%s.js'%n).read() for n in ['world','chars','actors','beasts','game','ui'])
 js=js.replace('/* ---------- wilayah ---------- */','/* ---------- wilayah ---------- */',1)
 # models.js harus ada setelah scene dan height(), sebelum dipakai membangun dunia
 mark='/* ---------- medan ---------- */'
@@ -11,15 +11,16 @@ tags=''.join('<script src="%s%s"></script>\n'%(CDN,l) for l in libs)
 boot="""<script>
 (async()=>{
 const L=document.getElementById('load');
+const prog=(p,label)=>{p=Math.round(p);document.querySelector('#flame').style.transform='scaleY('+Math.max(.06,p/100)+')';document.querySelector('#load .bar i').style.transform='scaleX('+p/100+')';document.querySelector('#load .bar').setAttribute('aria-valuenow',p);document.getElementById('loadText').textContent=label+' '+p+'%'};
 const fail=t=>{L.textContent=t||'Tampilan 3D tidak bisa dimuat di perangkat ini. Periksa koneksi lalu muat ulang.'};
 if(!window.THREE||!THREE.UnrealBloomPass||!THREE.GLTFLoader||!THREE.SkeletonUtils){fail();return}
 let ASSETS;
 try{
-  let done=0;const get=async u=>{const r=await fetch(u);if(!r.ok)throw new Error(u);const j=await r.json();L.textContent='Memuat dunia '+Math.round(++done/2*60)+'%';return j};
+  let done=0;const get=async u=>{const r=await fetch(u);if(!r.ok)throw new Error(u);const j=await r.json();prog(++done/2*60,'Memuat dunia');return j};
   const[cj,pj]=await Promise.all([get('assets/chars.json'),get('assets/props.json')]);
   const loader=new THREE.GLTFLoader();
   const parse=b64=>{const s=atob(b64),u=new Uint8Array(s.length);for(let i=0;i<s.length;i++)u[i]=s.charCodeAt(i);return new Promise((ok,no)=>loader.parse(u.buffer,'',ok,no))};
-  const chars={};let n=0;for(const k in cj){chars[k]=await parse(cj[k]);L.textContent='Membangunkan penghuni '+Math.round(60+ ++n/9*35)+'%'}
+  const chars={};let n=0;for(const k in cj){chars[k]=await parse(cj[k]);prog(60+ ++n/9*40,'Membangunkan penghuni')}
   ASSETS={chars,props:(await parse(pj.glb)).scenes};
 }catch(e){console.error(e);fail('Aset gagal dimuat. Periksa koneksi lalu muat ulang.');return}
 try{
