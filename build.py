@@ -1,0 +1,31 @@
+CDN='https://cdn.jsdelivr.net/npm/three@0.147.0/'
+libs=['build/three.min.js','examples/js/loaders/GLTFLoader.js','examples/js/utils/SkeletonUtils.js','examples/js/shaders/CopyShader.js','examples/js/shaders/LuminosityHighPassShader.js','examples/js/postprocessing/EffectComposer.js','examples/js/postprocessing/RenderPass.js','examples/js/postprocessing/ShaderPass.js','examples/js/postprocessing/UnrealBloomPass.js']
+page=open('src/page.html').read()
+js=''.join(open('src/%s.js'%n).read() for n in ['world','chars','actors','game'])
+js=js.replace('/* ---------- wilayah ---------- */','/* ---------- wilayah ---------- */',1)
+# models.js harus ada setelah scene dan height(), sebelum dipakai membangun dunia
+mark='/* ---------- medan ---------- */'
+assert mark in js
+js=js.replace(mark,open('src/models.js').read()+mark,1)
+tags=''.join('<script src="%s%s"></script>\n'%(CDN,l) for l in libs)
+boot="""<script>
+(async()=>{
+const L=document.getElementById('load');
+const fail=t=>{L.textContent=t||'Tampilan 3D tidak bisa dimuat di perangkat ini. Periksa koneksi lalu muat ulang.'};
+if(!window.THREE||!THREE.UnrealBloomPass||!THREE.GLTFLoader||!THREE.SkeletonUtils){fail();return}
+let ASSETS;
+try{
+  let done=0;const get=async u=>{const r=await fetch(u);if(!r.ok)throw new Error(u);const j=await r.json();L.textContent='Memuat dunia '+Math.round(++done/2*60)+'%';return j};
+  const[cj,pj]=await Promise.all([get('assets/chars.json'),get('assets/props.json')]);
+  const loader=new THREE.GLTFLoader();
+  const parse=b64=>{const s=atob(b64),u=new Uint8Array(s.length);for(let i=0;i<s.length;i++)u[i]=s.charCodeAt(i);return new Promise((ok,no)=>loader.parse(u.buffer,'',ok,no))};
+  const chars={};let n=0;for(const k in cj){chars[k]=await parse(cj[k]);L.textContent='Membangunkan penghuni '+Math.round(60+ ++n/9*35)+'%'}
+  ASSETS={chars,props:(await parse(pj.glb)).scenes};
+}catch(e){console.error(e);fail('Aset gagal dimuat. Periksa koneksi lalu muat ulang.');return}
+try{
+""" + js + """
+}catch(e){console.error(e);fail()}
+})();
+</script>
+"""
+open('index.html','w').write('<!doctype html>\n<html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><style>body{margin:0}[hidden]{display:none!important}</style></head><body>\n'+page+tags+boot+'</body></html>\n')
