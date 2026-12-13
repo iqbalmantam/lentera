@@ -181,7 +181,7 @@ const MODEL={
   rock:()=>merge([P(ICO(.8),'#8d93a6',0,.35,0,{j:.6,s:[1.2,.8,1]}),P(ICO(.45),'#a1a7b8',.75,.2,.3,{j:.6})]),
   flower:()=>merge([P(CYL(.02,.02,.3,4),'#3f8a47',0,.15,0),P(ICO(.09),'#ffffff',0,.33,0)])
 };
-const uHero={value:new V3(0,0,20)},uRad={value:1};
+
 /* InstancedMesh per petak 36 m: petak di luar layar tidak digambar sama sekali */
 const CELL=48;
 function chunked(geo,mat,list,place,opts){
@@ -195,10 +195,6 @@ function chunked(geo,mat,list,place,opts){
     m.castShadow=opts.cast;m.receiveShadow=true;m.userData.full=items.length;scene.add(m);out.push(m)}
   return out}
 const foliageMat=new THREE.MeshStandardMaterial({vertexColors:true,flatShading:true,roughness:.85});
-foliageMat.onBeforeCompile=s=>{s.uniforms.uHero=uHero;s.uniforms.uRad=uRad;s.fragmentShader='uniform vec3 uHero;uniform float uRad;\n'+s.fragmentShader.replace('#include <clipping_planes_fragment>',
-  `#include <clipping_planes_fragment>
-  if(vViewPosition.z<uHero.z+.5){float d=length(vViewPosition.xy/vViewPosition.z-uHero.xy/uHero.z)*uHero.z;
-    float keep=smoothstep(1.7*uRad,3.1*uRad,d);if(fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))>keep*.97+.03)discard;}`)};
 function instanced(geo,list,cast=true,mat=vmat){
   for(const t of list)if(typeof t.c==='string')t.c=C(t.c).convertSRGBToLinear();
   return chunked(geo,mat,list,(d,t)=>{d.position.set(t.x,height(t.x,t.z)-.06,t.z);d.rotation.set(0,t.r,0);d.scale.setScalar(t.s)},{cast})}
@@ -218,7 +214,7 @@ const free=(x,z,pad)=>walkable(x,z)&&pathDist(x,z)>pad&&Math.hypot(x,z)>22&&KEEP
   for(const k in lists){if(!lists[k].length)continue;
     if(!USE[k]){const geo=MODEL[k]();for(const t of lists[k]){const f=footprint(geo,t.s);if(f)solid(t.x,t.z,clamp(f.rad*.82,.35,1.5))}instanced(geo,lists[k],true,foliageMat);continue}
     const[name,size]=USE[k],p=prop(name),geo=p.g.clone(),sc=k==='rock'?size/Math.max(p.size.x,p.size.z):size/p.size.y;geo.scale(sc,sc,sc);
-    let mat=p.mat;if(k!=='rock'){mat=p.mat.clone();mat.onBeforeCompile=foliageMat.onBeforeCompile}
+    let mat=p.mat;
     for(const t of lists[k]){const f=footprint(geo,t.s);if(f)solid(t.x,t.z,f.rad*(k==='rock'?.85:.8))}
     instanced(geo,lists[k],true,mat)}
   const fl=[];for(let i=0;i<1100;i++){const x=rr(-45,30),z=rr(-30,40);if(height(x,z)<-.3||pathDist(x,z)<2.4||Math.hypot(x,z)<9)continue;fl.push({x,z,r:0,s:rr(.7,1.3),c:['#ffffff','#ffd357','#ff8fb3','#9ec5ff'][i%4]})}
@@ -330,8 +326,9 @@ function updateMood(area,progress,dt,force){
 
 /* ---------- pasca-proses: bloom + grading ---------- */
 let composer,bloom,finalPass,tier=0,quality='auto';
-const TIERS=[{pr:[1.75,2],bloom:true,shadow:1,grass:1},{pr:[1.3,1.5],bloom:true,shadow:.5,grass:.6},{pr:[.9,1],bloom:false,shadow:0,grass:.3}];
+const TIERS=[{pr:[1.75,2],bloom:true,shadow:1,grass:1},{pr:[1.5,1.5],bloom:true,shadow:.5,grass:.6},{pr:[1.3,1.15],bloom:false,shadow:0,grass:.3}];
 function applyTier(n){tier=n;const t=TIERS[n];bloom.enabled=t.bloom;
+  for(const rt of[composer.renderTarget1,composer.renderTarget2]){const s=[4,2,0][n];if(rt.samples!==s){rt.samples=s;rt.dispose()}}
   sun.castShadow=t.shadow>0;const size=2048*(t.shadow||1);if(sun.shadow.mapSize.x!==size){sun.shadow.mapSize.setScalar(size);if(sun.shadow.map){sun.shadow.map.dispose();sun.shadow.map=null}}
   grassSets.forEach(m=>m.count=Math.floor(m.userData.full*t.grass));resize()}
 /* grafis otomatis: turun jika rata-rata di bawah ~45 fps, naik lagi hanya bila belum pernah turun */
@@ -340,8 +337,8 @@ function watchFps(raw){
   if(raw>.5||document.hidden){fps.t=fps.n=0;return}
   fps.t+=raw;fps.n++;if(fps.t<1)return;fps.value=fps.n/fps.t;fps.t=fps.n=0;
   if(quality!=='auto'){return}if(fps.wait>0){fps.wait--;return}
-  if(fps.value<45&&tier<2){applyTier(tier+1);fps.dropped=true;fps.calm=0;fps.wait=2}
-  else if(fps.value>57&&tier>0&&!fps.dropped){if(++fps.calm>8){applyTier(tier-1);fps.calm=0;fps.wait=2}}else fps.calm=0;
+  if(fps.value<32&&tier<2){applyTier(tier+1);fps.dropped=true;fps.calm=0;fps.wait=2}
+  else if(fps.value>52&&tier>0&&!fps.dropped){if(++fps.calm>8){applyTier(tier-1);fps.calm=0;fps.wait=2}}else fps.calm=0;
 }
 function setupComposer(){
   const rt=new THREE.WebGLRenderTarget(4,4,{type:THREE.HalfFloatType,samples:4});

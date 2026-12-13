@@ -290,7 +290,7 @@ function prop(name){
 function place(name,x,z,o={}){
   const p=prop(name),s=o.h?o.h/p.size.y:(o.w||2)/Math.max(p.size.x,p.size.z);
   let mat=p.mat;if(o.tint||o.boost){mat=p.mat.clone();if(o.tint)mat.color.set(o.tint);if(o.boost)mat.color.setRGB(...o.boost)}
-  const big=s*p.size.y>2.2&&o.fade!==false;if(big){mat=mat.clone();mat.onBeforeCompile=foliageMat.onBeforeCompile}
+  const big=s*p.size.y>2.2&&o.fade!==false;
   const m=new THREE.Mesh(p.g,mat);m.scale.setScalar(s);m.position.set(x,(o.y!==undefined?o.y:height(x,z))-(o.sink||0),z);m.rotation.y=o.r||0;m.castShadow=o.cast!==false;m.receiveShadow=true;
   if((o.y===undefined||o.still)&&o.solid!==false){const f=footprint(p.g,s);if(f&&Math.max(f.hw,f.hd)>.2){const a=m.rotation.y,c=Math.cos(a),n=Math.sin(a);solidBox(x+f.cx*c+f.cz*n,z-f.cx*n+f.cz*c,f.hw*.94,f.hd*.94,a)}}
   if(o.y===undefined||o.still){const k=[mat.map&&mat.map.uuid,mat.color.r,mat.color.g,mat.color.b,big,m.castShadow,Math.floor(m.position.x/48),Math.floor(m.position.z/48)].join();(still[k]=still[k]||[]).push(m)}else scene.add(m);
@@ -409,7 +409,7 @@ const MODEL={
   rock:()=>merge([P(ICO(.8),'#8d93a6',0,.35,0,{j:.6,s:[1.2,.8,1]}),P(ICO(.45),'#a1a7b8',.75,.2,.3,{j:.6})]),
   flower:()=>merge([P(CYL(.02,.02,.3,4),'#3f8a47',0,.15,0),P(ICO(.09),'#ffffff',0,.33,0)])
 };
-const uHero={value:new V3(0,0,20)},uRad={value:1};
+
 /* InstancedMesh per petak 36 m: petak di luar layar tidak digambar sama sekali */
 const CELL=48;
 function chunked(geo,mat,list,place,opts){
@@ -423,10 +423,6 @@ function chunked(geo,mat,list,place,opts){
     m.castShadow=opts.cast;m.receiveShadow=true;m.userData.full=items.length;scene.add(m);out.push(m)}
   return out}
 const foliageMat=new THREE.MeshStandardMaterial({vertexColors:true,flatShading:true,roughness:.85});
-foliageMat.onBeforeCompile=s=>{s.uniforms.uHero=uHero;s.uniforms.uRad=uRad;s.fragmentShader='uniform vec3 uHero;uniform float uRad;\n'+s.fragmentShader.replace('#include <clipping_planes_fragment>',
-  `#include <clipping_planes_fragment>
-  if(vViewPosition.z<uHero.z+.5){float d=length(vViewPosition.xy/vViewPosition.z-uHero.xy/uHero.z)*uHero.z;
-    float keep=smoothstep(1.7*uRad,3.1*uRad,d);if(fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))>keep*.97+.03)discard;}`)};
 function instanced(geo,list,cast=true,mat=vmat){
   for(const t of list)if(typeof t.c==='string')t.c=C(t.c).convertSRGBToLinear();
   return chunked(geo,mat,list,(d,t)=>{d.position.set(t.x,height(t.x,t.z)-.06,t.z);d.rotation.set(0,t.r,0);d.scale.setScalar(t.s)},{cast})}
@@ -446,7 +442,7 @@ const free=(x,z,pad)=>walkable(x,z)&&pathDist(x,z)>pad&&Math.hypot(x,z)>22&&KEEP
   for(const k in lists){if(!lists[k].length)continue;
     if(!USE[k]){const geo=MODEL[k]();for(const t of lists[k]){const f=footprint(geo,t.s);if(f)solid(t.x,t.z,clamp(f.rad*.82,.35,1.5))}instanced(geo,lists[k],true,foliageMat);continue}
     const[name,size]=USE[k],p=prop(name),geo=p.g.clone(),sc=k==='rock'?size/Math.max(p.size.x,p.size.z):size/p.size.y;geo.scale(sc,sc,sc);
-    let mat=p.mat;if(k!=='rock'){mat=p.mat.clone();mat.onBeforeCompile=foliageMat.onBeforeCompile}
+    let mat=p.mat;
     for(const t of lists[k]){const f=footprint(geo,t.s);if(f)solid(t.x,t.z,f.rad*(k==='rock'?.85:.8))}
     instanced(geo,lists[k],true,mat)}
   const fl=[];for(let i=0;i<1100;i++){const x=rr(-45,30),z=rr(-30,40);if(height(x,z)<-.3||pathDist(x,z)<2.4||Math.hypot(x,z)<9)continue;fl.push({x,z,r:0,s:rr(.7,1.3),c:['#ffffff','#ffd357','#ff8fb3','#9ec5ff'][i%4]})}
@@ -558,8 +554,9 @@ function updateMood(area,progress,dt,force){
 
 /* ---------- pasca-proses: bloom + grading ---------- */
 let composer,bloom,finalPass,tier=0,quality='auto';
-const TIERS=[{pr:[1.75,2],bloom:true,shadow:1,grass:1},{pr:[1.3,1.5],bloom:true,shadow:.5,grass:.6},{pr:[.9,1],bloom:false,shadow:0,grass:.3}];
+const TIERS=[{pr:[1.75,2],bloom:true,shadow:1,grass:1},{pr:[1.5,1.5],bloom:true,shadow:.5,grass:.6},{pr:[1.3,1.15],bloom:false,shadow:0,grass:.3}];
 function applyTier(n){tier=n;const t=TIERS[n];bloom.enabled=t.bloom;
+  for(const rt of[composer.renderTarget1,composer.renderTarget2]){const s=[4,2,0][n];if(rt.samples!==s){rt.samples=s;rt.dispose()}}
   sun.castShadow=t.shadow>0;const size=2048*(t.shadow||1);if(sun.shadow.mapSize.x!==size){sun.shadow.mapSize.setScalar(size);if(sun.shadow.map){sun.shadow.map.dispose();sun.shadow.map=null}}
   grassSets.forEach(m=>m.count=Math.floor(m.userData.full*t.grass));resize()}
 /* grafis otomatis: turun jika rata-rata di bawah ~45 fps, naik lagi hanya bila belum pernah turun */
@@ -568,8 +565,8 @@ function watchFps(raw){
   if(raw>.5||document.hidden){fps.t=fps.n=0;return}
   fps.t+=raw;fps.n++;if(fps.t<1)return;fps.value=fps.n/fps.t;fps.t=fps.n=0;
   if(quality!=='auto'){return}if(fps.wait>0){fps.wait--;return}
-  if(fps.value<45&&tier<2){applyTier(tier+1);fps.dropped=true;fps.calm=0;fps.wait=2}
-  else if(fps.value>57&&tier>0&&!fps.dropped){if(++fps.calm>8){applyTier(tier-1);fps.calm=0;fps.wait=2}}else fps.calm=0;
+  if(fps.value<32&&tier<2){applyTier(tier+1);fps.dropped=true;fps.calm=0;fps.wait=2}
+  else if(fps.value>52&&tier>0&&!fps.dropped){if(++fps.calm>8){applyTier(tier-1);fps.calm=0;fps.wait=2}}else fps.calm=0;
 }
 function setupComposer(){
   const rt=new THREE.WebGLRenderTarget(4,4,{type:THREE.HalfFloatType,samples:4});
@@ -644,6 +641,16 @@ function character(key,o={}){
     l.add(new THREE.Mesh(BOX(.13,.23,.13),emissive('#ffb545',2.6)));glow('#ffb545',1,l,.6)}}
   if(o.weapon){const hand=bone(/handslot.?r$/i),w=ASSETS.chars.knight.scene.getObjectByName(o.weapon);if(hand&&w){const c=w.clone();c.visible=true;denorm(c.geometry);c.material=new THREE.MeshStandardMaterial({map:w.material.map,color:C(o.weaponTint||'#ffffff'),emissive:C(o.weaponGlow||'#000000'),emissiveIntensity:1.4});c.castShadow=true;c.frustumCulled=false;hand.add(c)}}
   playBase(rig,'Idle',1);mixer.update(Math.random()*2);return rig;
+}
+/* siluet: hanya tampak pada bagian tubuh yang terhalang benda lain */
+const xrayMat=new THREE.MeshBasicMaterial({color:0xffd27a,opacity:.5,depthWrite:false,depthFunc:THREE.GreaterDepth,blending:THREE.CustomBlending,blendSrc:THREE.SrcAlphaFactor,blendDst:THREE.OneMinusSrcAlphaFactor});
+xrayMat.onBeforeCompile=s=>{s.vertexShader=s.vertexShader.replace('#include <project_vertex>','#include <project_vertex>\nmvPosition.z+=.8;gl_Position=projectionMatrix*mvPosition;')};
+function xray(rig){
+  const list=[];rig.model.traverse(n=>{if(n.isMesh&&n.visible)list.push(n)});
+  for(const n of list){n.renderOrder=2;let m;
+    if(n.isSkinnedMesh){m=new THREE.SkinnedMesh(n.geometry,xrayMat);m.position.copy(n.position);m.quaternion.copy(n.quaternion);m.scale.copy(n.scale);n.parent.add(m);m.bind(n.skeleton,n.bindMatrix)}
+    else{m=new THREE.Mesh(n.geometry,xrayMat);n.add(m)}
+    m.renderOrder=1;m.frustumCulled=false}
 }
 function playBase(r,name,speed){
   const a=r.actions[name]||r.actions.Idle;a.timeScale=speed;
@@ -910,7 +917,7 @@ const stat={
 };
 const hero=character('knight',{blade:'1H_Sword',lantern:true,hide:['1H_Sword_Offhand','Rectangle_Shield','Round_Shield','Spike_Shield','2H_Sword','Knight_Helmet']});
 if(0)humanoid({lantern:true,pad:'#c9d4ee',glove:'#7a4a28',coat:'#2f62b8',trim:'#e8543f',hair:'#2b1b12',cape:'#e8543f',sword:'#ffb545',shield:'#2f62b8',belt:'#7a4a28'});
-scene.add(hero.g);
+scene.add(hero.g);xray(hero);
 const H={x:0,z:7,face:Math.PI,hp:100,atk:{t:1,combo:0},queued:false,cd:{spin:0,bolt:0,dodge:0},inv:0,dash:0,dx:0,dz:0,speed:0,combo:0,comboT:0,step:0};
 
 function persist(){
@@ -1513,8 +1520,6 @@ function frame(now){
     camera.position.copy(camPos);
     if(shake>0){shake=Math.max(0,shake-dt*2.2);if(!reduceMotion){camera.position.x+=(Math.random()-.5)*shake*.55;camera.position.y+=(Math.random()-.5)*shake*.55}}
     camera.lookAt(look);camera.updateMatrixWorld();
-    {const f=cine>0&&cineTarget;uRad.value=f?cineTarget.top*.8:1;uHero.value.set(f?f.x:H.x,f?height(f.x,f.z)+f.top*.5:height(H.x,H.z)+1,f?f.z:H.z)}
-    uHero.value.applyMatrix4(camera.matrixWorldInverse).negate();
     if(playing&&curArea!==areaName&&!paused){areaName=curArea;toast(AREA[curArea].name)}
     for(const e of enemies)e.rig.g.visible=dist(e.x,e.z,H.x,H.z)<46;
     for(const n of npcs)n.rig.g.visible=dist(n.x,n.z,H.x,H.z)<46;

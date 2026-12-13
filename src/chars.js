@@ -48,6 +48,16 @@ function character(key,o={}){
   if(o.weapon){const hand=bone(/handslot.?r$/i),w=ASSETS.chars.knight.scene.getObjectByName(o.weapon);if(hand&&w){const c=w.clone();c.visible=true;denorm(c.geometry);c.material=new THREE.MeshStandardMaterial({map:w.material.map,color:C(o.weaponTint||'#ffffff'),emissive:C(o.weaponGlow||'#000000'),emissiveIntensity:1.4});c.castShadow=true;c.frustumCulled=false;hand.add(c)}}
   playBase(rig,'Idle',1);mixer.update(Math.random()*2);return rig;
 }
+/* siluet: hanya tampak pada bagian tubuh yang terhalang benda lain */
+const xrayMat=new THREE.MeshBasicMaterial({color:0xffd27a,opacity:.5,depthWrite:false,depthFunc:THREE.GreaterDepth,blending:THREE.CustomBlending,blendSrc:THREE.SrcAlphaFactor,blendDst:THREE.OneMinusSrcAlphaFactor});
+xrayMat.onBeforeCompile=s=>{s.vertexShader=s.vertexShader.replace('#include <project_vertex>','#include <project_vertex>\nmvPosition.z+=.8;gl_Position=projectionMatrix*mvPosition;')};
+function xray(rig){
+  const list=[];rig.model.traverse(n=>{if(n.isMesh&&n.visible)list.push(n)});
+  for(const n of list){n.renderOrder=2;let m;
+    if(n.isSkinnedMesh){m=new THREE.SkinnedMesh(n.geometry,xrayMat);m.position.copy(n.position);m.quaternion.copy(n.quaternion);m.scale.copy(n.scale);n.parent.add(m);m.bind(n.skeleton,n.bindMatrix)}
+    else{m=new THREE.Mesh(n.geometry,xrayMat);n.add(m)}
+    m.renderOrder=1;m.frustumCulled=false}
+}
 function playBase(r,name,speed){
   const a=r.actions[name]||r.actions.Idle;a.timeScale=speed;
   if(r.base===a)return;const prev=r.base;r.base=a;a.reset().setEffectiveWeight(1).play();if(prev&&!r.one)prev.crossFadeTo(a,.18,false);else if(r.one)a.setEffectiveWeight(0);

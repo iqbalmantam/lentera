@@ -15,7 +15,7 @@ const stat={
 };
 const hero=character('knight',{blade:'1H_Sword',lantern:true,hide:['1H_Sword_Offhand','Rectangle_Shield','Round_Shield','Spike_Shield','2H_Sword','Knight_Helmet']});
 if(0)humanoid({lantern:true,pad:'#c9d4ee',glove:'#7a4a28',coat:'#2f62b8',trim:'#e8543f',hair:'#2b1b12',cape:'#e8543f',sword:'#ffb545',shield:'#2f62b8',belt:'#7a4a28'});
-scene.add(hero.g);
+scene.add(hero.g);xray(hero);
 const H={x:0,z:7,face:Math.PI,hp:100,atk:{t:1,combo:0},queued:false,cd:{spin:0,bolt:0,dodge:0},inv:0,dash:0,dx:0,dz:0,speed:0,combo:0,comboT:0,step:0};
 
 function persist(){
@@ -618,8 +618,6 @@ function frame(now){
     camera.position.copy(camPos);
     if(shake>0){shake=Math.max(0,shake-dt*2.2);if(!reduceMotion){camera.position.x+=(Math.random()-.5)*shake*.55;camera.position.y+=(Math.random()-.5)*shake*.55}}
     camera.lookAt(look);camera.updateMatrixWorld();
-    {const f=cine>0&&cineTarget;uRad.value=f?cineTarget.top*.8:1;uHero.value.set(f?f.x:H.x,f?height(f.x,f.z)+f.top*.5:height(H.x,H.z)+1,f?f.z:H.z)}
-    uHero.value.applyMatrix4(camera.matrixWorldInverse).negate();
     if(playing&&curArea!==areaName&&!paused){areaName=curArea;toast(AREA[curArea].name)}
     for(const e of enemies)e.rig.g.visible=dist(e.x,e.z,H.x,H.z)<46;
     for(const n of npcs)n.rig.g.visible=dist(n.x,n.z,H.x,H.z)<46;

@@ -27,7 +27,7 @@ function prop(name){
 function place(name,x,z,o={}){
   const p=prop(name),s=o.h?o.h/p.size.y:(o.w||2)/Math.max(p.size.x,p.size.z);
   let mat=p.mat;if(o.tint||o.boost){mat=p.mat.clone();if(o.tint)mat.color.set(o.tint);if(o.boost)mat.color.setRGB(...o.boost)}
-  const big=s*p.size.y>2.2&&o.fade!==false;if(big){mat=mat.clone();mat.onBeforeCompile=foliageMat.onBeforeCompile}
+  const big=s*p.size.y>2.2&&o.fade!==false;
   const m=new THREE.Mesh(p.g,mat);m.scale.setScalar(s);m.position.set(x,(o.y!==undefined?o.y:height(x,z))-(o.sink||0),z);m.rotation.y=o.r||0;m.castShadow=o.cast!==false;m.receiveShadow=true;
   if((o.y===undefined||o.still)&&o.solid!==false){const f=footprint(p.g,s);if(f&&Math.max(f.hw,f.hd)>.2){const a=m.rotation.y,c=Math.cos(a),n=Math.sin(a);solidBox(x+f.cx*c+f.cz*n,z-f.cx*n+f.cz*c,f.hw*.94,f.hd*.94,a)}}
   if(o.y===undefined||o.still){const k=[mat.map&&mat.map.uuid,mat.color.r,mat.color.g,mat.color.b,big,m.castShadow,Math.floor(m.position.x/48),Math.floor(m.position.z/48)].join();(still[k]=still[k]||[]).push(m)}else scene.add(m);
