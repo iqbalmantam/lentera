@@ -79,12 +79,14 @@ svg.i{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:2;stroke
 #talk h4{margin:0 0 4px;font:400 19px var(--title);color:var(--amber)}
 #talk p{margin:0 0 10px;font-size:17px;min-height:48px}
 #talk .row{justify-content:flex-end;flex-wrap:wrap}
-#title{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:space-between;align-items:center;text-align:center;padding:9vh 20px 7vh;background:linear-gradient(rgba(7,10,28,.72),transparent 32%,transparent 50%,rgba(7,10,28,.94) 82%);z-index:8}
+#title{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:space-between;align-items:center;text-align:center;padding:9vh 20px max(3vh,calc(env(safe-area-inset-bottom,0px) + 12px));background:linear-gradient(rgba(7,10,28,.72),transparent 32%,transparent 50%,rgba(7,10,28,.94) 82%);z-index:8}
 #title h1{margin:0;font:400 clamp(42px,11vw,86px)/1 var(--title);color:#ffe2a6;text-shadow:0 0 34px rgba(255,170,50,.65),0 4px 0 #3a2404}
 #title p{margin:10px auto 0;max-width:34ch;font-size:16px;text-shadow:0 2px 8px #000}
 #title .row{flex-wrap:wrap;justify-content:center}
 #title button{min-height:52px;padding:0 30px;font-size:17px}
 #title small{display:block;margin-top:12px;color:var(--mute)}
+#title .credit{margin:14px auto 0;font-size:14px;color:var(--mute);opacity:.95}
+.credit b{font:400 17px var(--title);color:var(--amber)}
 #talk{display:grid;grid-template-columns:auto minmax(0,1fr);column-gap:14px}
 #talk[hidden]{display:none}
 #talk img{width:96px;height:96px;border-radius:14px;border:1px solid var(--edge);background:radial-gradient(circle at 50% 35%,#3a477f,#131a3a)}
@@ -158,7 +160,8 @@ canvas.world{display:block;width:100%;max-height:44vh;object-fit:contain;border-
   <div id="title" hidden>
     <div class="head"><h1>Penjaga Lentera</h1><p>Lentera Agung pecah dan malam menelan Lembah Surya. Rebut kembali tiga Bara sebelum Raja Gerhana bangkit.</p></div>
     <div class="foot"><p id="chapter" hidden></p><div class="row"><button class="main" id="bNew">Mulai petualangan</button><button id="bCont" hidden>Lanjutkan</button></div>
-    <small>HP: stik kiri untuk berjalan, tombol kanan untuk bertarung. Desktop: WASD, J serang, K dan L jurus, Spasi berguling, E bicara.</small></div>
+    <small>HP: stik kiri untuk berjalan, tombol kanan untuk bertarung. Desktop: WASD, J serang, K dan L jurus, Spasi berguling, E bicara.</small>
+    <p class="credit">Developed by <b>iqbalmantam</b></p></div>
   </div>
   <div id="banner" role="status" hidden><span></span><b></b><small></small></div>
   <div id="load"><div>

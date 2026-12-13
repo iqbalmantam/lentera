@@ -609,6 +609,7 @@ let last=performance.now(),areaName='',titleMode=true,autosave=0;
 const camPos=new V3(0,30,40),look=new V3(0,3,0);
 const SUN_OFF=new V3(18,34,-14),SUN_R=new V3(0,1,0).cross(SUN_OFF).normalize(),SUN_U=SUN_OFF.clone().normalize().cross(SUN_R),snapT=new V3();
 function frame(now){
+  xrayMat.visible=!titleMode;
   const raw=(now-last)/1000,dt=clamp(raw,0,.05);last=now;watchFps(raw);if(showFps)$('fps').textContent=Math.round(fps.value)+' fps, grafis '+['tinggi','sedang','ringan'][tier];T+=dt;uTime.value=T;
   curDt=dt;
   if(cine>0&&!paused){cine-=dt;if(cine<=0){$('cine').classList.remove('on');$('hud').classList.remove('cine');cineTarget=null}
