@@ -451,9 +451,12 @@ function settings(){
 }
 const QKEYS=['auto','tinggi','sedang','ringan'],QNAME={auto:'otomatis',tinggi:'tinggi',sedang:'sedang',ringan:'ringan'},PREF=KEY+'-pref';
 let showFps=false;
-function savePrefs(){try{localStorage.setItem(PREF,JSON.stringify({quality,showFps,soundOn}))}catch(e){}$('fps').hidden=!showFps}
-function setQuality(q){quality=q;fps.dropped=false;fps.wait=3;applyTier(q==='auto'?tier:{tinggi:0,sedang:1,ringan:2}[q]);savePrefs()}
-function loadPrefs(){try{const p=JSON.parse(localStorage.getItem(PREF));if(p){showFps=!!p.showFps;soundOn=p.soundOn!==false;if(QKEYS.includes(p.quality))quality=p.quality}}catch(e){}setQuality(quality)}
+function savePrefs(){try{localStorage.setItem(PREF,JSON.stringify({quality,showFps,soundOn,autoTier:fps.tier,autoDropped:fps.dropped}))}catch(e){}$('fps').hidden=!showFps}
+function setQuality(q){quality=q;fps.dropped=false;fps.slow=fps.calm=0;fps.wait=2;fps.tier=autoStart();applyTier(q==='auto'?fps.tier:{tinggi:0,sedang:1,ringan:2}[q]);savePrefs()}
+function loadPrefs(){let p=null;try{p=JSON.parse(localStorage.getItem(PREF))}catch(e){}
+  if(p){showFps=!!p.showFps;soundOn=p.soundOn!==false;if(QKEYS.includes(p.quality))quality=p.quality}
+  if(p&&[0,1,2].includes(p.autoTier)){fps.tier=p.autoTier;fps.dropped=!!p.autoDropped}
+  applyTier(quality==='auto'?fps.tier:{tinggi:0,sedang:1,ringan:2}[quality]);$('fps').hidden=!showFps}
 
 /* ================= masukan ================= */
 const keys={},stick={x:0,z:0,id:null};let camYaw=0,camDist=1,drag=null,pinch=0;const touches=new Map();

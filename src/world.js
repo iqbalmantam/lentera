@@ -332,15 +332,18 @@ function applyTier(n){tier=n;const t=TIERS[n];bloom.enabled=t.bloom;
   for(const rt of[composer.renderTarget1,composer.renderTarget2]){const s=[4,2,0][n];if(rt.samples!==s){rt.samples=s;rt.dispose()}}
   sun.castShadow=t.shadow>0;const size=2048*(t.shadow||1);if(sun.shadow.mapSize.x!==size){sun.shadow.mapSize.setScalar(size);if(sun.shadow.map){sun.shadow.map.dispose();sun.shadow.map=null}}
   grassSets.forEach(m=>m.count=Math.floor(m.userData.full*t.grass));resize()}
-/* grafis otomatis: turun jika rata-rata di bawah ~45 fps, naik lagi hanya bila belum pernah turun */
-const fps={t:0,n:0,value:60,calm:0,dropped:false,wait:3};
+/* grafis otomatis: ponsel mulai dari sedang; turun bila dua detik berturut-turut lambat; tingkat hasil penyesuaian diingat */
+const autoStart=()=>coarse?1:0;
+const fps={t:0,n:0,value:60,calm:0,slow:0,dropped:false,wait:2,tier:autoStart()};
 function watchFps(raw){
   if(raw>.5||document.hidden){fps.t=fps.n=0;return}
   fps.t+=raw;fps.n++;if(fps.t<1)return;fps.value=fps.n/fps.t;fps.t=fps.n=0;
   if(quality!=='auto'){return}if(fps.wait>0){fps.wait--;return}
-  if(fps.value<32&&tier<2){applyTier(tier+1);fps.dropped=true;fps.calm=0;fps.wait=2}
-  else if(fps.value>52&&tier>0&&!fps.dropped){if(++fps.calm>8){applyTier(tier-1);fps.calm=0;fps.wait=2}}else fps.calm=0;
+  if(fps.value<(tier?40:48)&&tier<2){fps.calm=0;if(++fps.slow>1){fps.dropped=true;autoTier(tier+1)}return}
+  fps.slow=0;
+  if(fps.value>55&&tier>0&&!fps.dropped){if(++fps.calm>8)autoTier(tier-1)}else fps.calm=0;
 }
+function autoTier(n){fps.tier=n;fps.calm=fps.slow=0;fps.wait=2;applyTier(n);savePrefs()}
 function setupComposer(){
   const rt=new THREE.WebGLRenderTarget(4,4,{type:THREE.HalfFloatType,samples:4});
   composer=new THREE.EffectComposer(renderer,rt);
