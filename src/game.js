@@ -451,7 +451,8 @@ function loadPrefs(){try{const p=JSON.parse(localStorage.getItem(PREF));if(p){sh
 
 /* ================= masukan ================= */
 const keys={},stick={x:0,z:0,id:null};let camYaw=0,camDist=1,drag=null,pinch=0;const touches=new Map();
-function releaseInput(){for(const k in keys)keys[k]=false;stick.id=null;stick.x=stick.z=0;$('knob').style.transform='';touches.clear();drag=null}
+let press=null;
+function releaseInput(){press=null;for(const k in keys)keys[k]=false;stick.id=null;stick.x=stick.z=0;$('knob').style.transform='';touches.clear();drag=null}
 function moveInput(){
   let x=stick.x,z=stick.z;
   if(keys.KeyW||keys.ArrowUp)z-=1;if(keys.KeyS||keys.ArrowDown)z+=1;if(keys.KeyA||keys.ArrowLeft)x-=1;if(keys.KeyD||keys.ArrowRight)x+=1;
@@ -472,9 +473,16 @@ function stickMove(e){const r=stickEl.getBoundingClientRect(),dx=(e.clientX-r.le
 stickEl.onpointerdown=e=>{stick.id=e.pointerId;stickEl.setPointerCapture(e.pointerId);stickMove(e)};
 stickEl.onpointermove=e=>{if(e.pointerId===stick.id)stickMove(e)};
 stickEl.onpointerup=stickEl.onpointercancel=()=>{stick.id=null;stick.x=stick.z=0;$('knob').style.transform=''};
-canvas.onpointerdown=e=>{canvas.setPointerCapture(e.pointerId);touches.set(e.pointerId,[e.clientX,e.clientY]);pinch=0};
-canvas.onpointerup=canvas.onpointercancel=e=>{touches.delete(e.pointerId);pinch=0};
-canvas.onpointermove=e=>{const p=touches.get(e.pointerId);if(!p)return;if(touches.size===1)camYaw-=(e.clientX-p[0])*.007;touches.set(e.pointerId,[e.clientX,e.clientY]);
+/* mouse: klik = serang, tahan = serang terus, geser = putar kamera; klik kanan = jurus */
+canvas.onpointerdown=e=>{const mouse=e.pointerType==='mouse';if(mouse&&e.button!==0)return;
+  if(mouse)press={x:e.clientX,y:e.clientY,t:0,drag:false,held:false};
+  canvas.setPointerCapture(e.pointerId);touches.set(e.pointerId,[e.clientX,e.clientY]);pinch=0};
+canvas.onpointerup=e=>{if(e.pointerType==='mouse'&&e.button===0){if(press&&!press.drag&&!press.held)attack();press=null}touches.delete(e.pointerId);pinch=0};
+canvas.onpointercancel=e=>{press=null;touches.delete(e.pointerId);pinch=0};
+canvas.addEventListener('mousedown',e=>{if(e.button!==2||!playing||paused)return;if(S.lvl>=2&&H.cd.spin<=0)spin();else bolt()});
+canvas.addEventListener('contextmenu',e=>e.preventDefault());
+canvas.onpointermove=e=>{const p=touches.get(e.pointerId);if(!p)return;
+  if(e.pointerType==='mouse'&&press&&!press.drag){if(press.held||Math.hypot(e.clientX-press.x,e.clientY-press.y)<7)return;press.drag=true}if(touches.size===1)camYaw-=(e.clientX-p[0])*.007;touches.set(e.pointerId,[e.clientX,e.clientY]);
   if(touches.size===2){const[a,b]=[...touches.values()],d=Math.hypot(a[0]-b[0],a[1]-b[1]);if(pinch)camDist=clamp(camDist*pinch/d,.65,1.5);pinch=d}};
 canvas.addEventListener('wheel',e=>{e.preventDefault();camDist=clamp(camDist*(1+Math.sign(e.deltaY)*.08),.65,1.5)},{passive:false});
 for(const[id,fn] of[['bAtk',attack],['bDodge',dodge],['bSpin',spin],['bBolt',bolt],['bPot',potion]]){
@@ -506,7 +514,8 @@ function updateHero(dt){
   if(H.atk.t<1){const dur=H.atk.spin?.45:(H.atk.combo===2?.55:.38)*classOf().dur;H.atk.t+=dt/dur;
     if(!H.atk.done&&H.atk.t>=.45){H.atk.done=true;strikeNow()}}
   if(H.queued&&H.atk.t>=.68){H.queued=false;attack()}
-  if((keys.KeyJ)&&H.atk.t>=1)attack();
+  if(press&&!press.drag&&(press.t+=dt)>=.22)press.held=true;
+  if((keys.KeyJ||(press&&press.held))&&H.atk.t>=1)attack();
   const y=height(H.x,H.z);hero.g.position.set(H.x,y,H.z);hero.g.rotation.y=H.face;
   animHumanoid(hero,T,H.speed,H.atk);
   hero.g.visible=H.inv>.56||H.inv<=0||Math.floor(T*16)%2===0;

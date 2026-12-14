@@ -20,7 +20,7 @@ Simpanan game tersimpan di peramban (localStorage).
 | Perangkat | Kendali |
 | --- | --- |
 | HP | stik kiri untuk berjalan, tombol kanan untuk bertarung |
-| Komputer | WASD berjalan, J serang, K dan L jurus, Spasi berguling, E bicara, M peta |
+| Komputer | WASD berjalan, J atau klik kiri serang (tahan untuk terus), K dan L atau klik kanan jurus, Spasi berguling, E bicara, Q ramuan, I tas, M peta |
 
 ## Kelas pahlawan
 
