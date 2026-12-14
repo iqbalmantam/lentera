@@ -26,6 +26,8 @@ function fuse(model,key,mat){
   const m=new THREE.SkinnedMesh(geo,mat);m.name='badan';m.castShadow=true;m.frustumCulled=false;m.position.copy(a0.position);m.quaternion.copy(a0.quaternion);m.scale.copy(a0.scale);m.bind(a0.skeleton,a0.bindMatrix);
   a0.parent.add(m);for(const n of same)n.parent.remove(n);
 }
+/* animasi sama untuk satu jenis kerangka: hanya disimpan di satu karakter */
+const ANIM_DARI={mage:'knight',barbarian:'knight',hooded:'rogue',warrior:'minion',smage:'minion',srogue:'minion'};
 function character(key,o={}){
   const src=ASSETS.chars[key],model=THREE.SkeletonUtils.clone(src.scene),g=new THREE.Group(),body=new THREE.Group();g.add(body);body.add(model);
   let mat=null;const hide=o.hide||[],parts={};
@@ -36,7 +38,7 @@ function character(key,o={}){
     n.material=mat});
   for(const n in parts)if(hide.some(h=>n.startsWith(h)))parts[n].visible=false;
   fuse(model,key+'|'+hide.join(),mat);
-  const mixer=new THREE.AnimationMixer(model),actions={};for(const c of src.animations)actions[c.name]=mixer.clipAction(c);
+  const mixer=new THREE.AnimationMixer(model),actions={};for(const c of ASSETS.chars[ANIM_DARI[key]||key].animations)actions[c.name]=mixer.clipAction(c);
   g.scale.setScalar((o.scale||1));model.scale.setScalar(SCALE);blob(g,1.5);
   const bone=re=>{let f=null;model.traverse(n=>{if(!f&&re.test(n.name))f=n});return f};
   const rig={glb:true,g,body,model,mat,mixer,actions,parts,bone,base:null,one:null,armR:new THREE.Object3D(),lastAtk:null};
@@ -70,7 +72,7 @@ function playOne(r,name,dur,hold){
 }
 function tickRig(r,dt){
   if(r.one&&(r.one.left-=dt)<=0){const a=r.one.a;r.one=null;r.base.enabled=true;r.base.reset().setEffectiveWeight(1).play();a.crossFadeTo(r.base,.15,false)}
-  r.mixer.update(dt);
+  if(r.g.visible)r.mixer.update(dt);/* yang tak terlihat tidak perlu dianimasikan */
 }
 function moveAnim(r,speed){
   if(speed<.3)playBase(r,'Idle',1);else if(speed<3.6)playBase(r,'Walking_A',Math.max(.8,speed/2.2));else playBase(r,'Running_A',speed/6.2);

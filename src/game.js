@@ -1,6 +1,6 @@
 /* ================= keadaan ================= */
 const KEY='penjaga-lentera-v1';
-const fresh=()=>({v:1,lvl:1,xp:0,gold:20,pots:3,atkUp:0,armUp:0,perks:{},wpn:'',shd:'',main:0,side:{},chests:[],built:[],pet:'',pets:[],deep:0,at:0,done:false});
+const fresh=()=>({v:1,lvl:1,xp:0,gold:20,pots:3,atkUp:0,armUp:0,perks:{},wpn:'',shd:'',main:0,side:{},chests:[],built:[],pet:'',pets:[],deep:0,intro:false,at:0,done:false});
 let S=fresh(),saved=null,dbRef=null,dbChain=Promise.resolve(),playing=false,paused=false,curArea='desa',bossNow=null,T=0,shake=0;
 const perk=k=>S.perks[k]||0;
 const DIFF={santai:{dmg:.6,hp:.8,name:'santai'},normal:{dmg:1,hp:1,name:'normal'},berat:{dmg:1.4,hp:1.3,name:'tantangan'}};
@@ -191,7 +191,7 @@ function hurt(dmg,from){
 }
 function die(){
   H.hp=0;const lost=Math.floor(S.gold*.1);S.gold-=lost;persist();
-  modal('Kamu tumbang',[el('p','Lentera kecilmu membawamu pulang ke desa. Kamu kehilangan '+lost+' koin.'),btn('Bangkit lagi',()=>{closeModal();if(Dun)dunClear();else failStage();H.x=0;H.z=7;H.hp=stat.maxHp;H.inv=2;enemies.slice().forEach(despawn);shots.forEach(s=>s.life=0);hazards.forEach(h=>h.t=99);h_dmgoff();persist()},'main')]);
+  modal('Kamu tumbang',[el('p','Lentera kecilmu membawamu pulang ke desa. Kamu kehilangan '+lost+' koin.'),btn('Bangkit lagi',()=>{closeModal();if(Dun)dunClear();else failStage();H.x=0;H.z=7;H.hp=stat.maxHp;H.inv=2;enemies.slice().forEach(despawn);shots.forEach(s=>s.life=0);hazards.forEach(h=>h.t=99);h_dmgoff();if(introActive())startIntro();persist()},'main')]);
 }
 function h_dmgoff(){hazards.forEach(h=>h.dmg=0)}
 function nearestEnemy(range){let best=null,bd=range;for(const e of enemies){if(e.dead)continue;const d=dist(H.x,H.z,e.x,e.z)-e.kind.r;if(d<bd){bd=d;best=e}}return best}
@@ -281,14 +281,22 @@ let child=null;
 const EPITHET={akar:'Pelindung Bara Api',batu:'Pelindung Bara Surya',ratu:'Pelindung Bara Es',raja:'Sang Pemadam Cahaya'};
 function bossSpawn(type,x,z){const e=spawn(type,x,z,{tag:'boss',aggro:22});bossNow=e;SFX.boom();cine=2.2;$('toast').textContent='';cineTarget=e;releaseInput();
   e.face=Math.atan2(H.x-x,H.z-z);e.rig.g.rotation.y=e.face;const c=$('cine');c.querySelector('b').textContent=KIND[type].name;c.querySelector('span').textContent=EPITHET[type];c.classList.add('on');$('hud').classList.add('cine');shockwave(x,z,KIND[type].color,10,.9);return e}
+/* menit pertama: petualangan baru langsung dibuka dengan pertarungan kecil */
+const introActive=()=>S.main===0&&!S.intro;
+function startIntro(){R.ik=0;for(const[x,z] of[[-3.6,4.6],[0,3.4],[3.6,4.6]])spawn('lumut',x,z,{tag:'intro',scale:.5,aggro:40});
+  later(2.2,()=>{if(introActive())toast(coarse?'Tekan tombol pedang berulang-ulang untuk menebas':'Klik kiri atau tekan J untuk menebas',5000)})}
+function sekarCalls(line){talk('Nyai Sekar (memanggil)',[line],[['Datang']])}
+function introKill(){R.ik=(R.ik||0)+1;if(R.ik<3||S.intro)return;S.intro=true;if(S.lvl<2)gainXp(stat.need-S.xp);persist();
+  if(S.main===0)later(1.6,()=>sekarCalls('Tebasan yang bagus, Penjaga! Kemarilah, ke dekat Lentera Agung. Waktu kita tidak banyak.'))}
 function failStage(){bossNow=null;const t=S.main;setupStage();if(t===3)toast('Dimas menunggu di salju. Coba lagi.')}
 function onKill(e){
+  if(e.tag==='intro')introKill();
   if(e.tag==='boss'&&!R.won){
     const stage={akar:1,batu:2,ratu:3,raja:5}[e.type];
     if(stage===S.main){R.won=true;clearEnemies('quest');hazards.forEach(h=>h.dmg=0);
       if(e.type==='raja'){S.done=true;later(1.2,()=>{completeMain();later(2.6,ending)})}else later(.9,completeMain)}
   }
-  if(S.main===1&&e.type==='lumut'&&!R.boss&&e.tag!=='dun'){R.n=(R.n||0)+1;if(R.n>=6){R.boss=true;bossSpawn('akar',-72,8)}persist()}
+  if(S.main===1&&e.type==='lumut'&&!R.boss&&e.tag!=='dun'&&e.tag!=='intro'){R.n=(R.n||0)+1;if(R.n>=6){R.boss=true;bossSpawn('akar',-72,8)}persist()}
   if(S.side.wolf&&S.side.wolf.state===1&&e.type==='serigala')S.side.wolf.n=Math.min(8,S.side.wolf.n+1);
 }
 function updateStory(dt){
@@ -392,7 +400,7 @@ function findNear(){
   near=null;if(!playing||paused)return;
   near=dunNear()||null;if(near||Dun)return;
   const plot=nearProject();if(plot){near={label:'Bangun '+plot.name,fn:()=>projectMenu(plot)};return}
-  for(const n of npcs)if(dist(H.x,H.z,n.x,n.z)<2.8){near={label:'Bicara: '+n.name.split(',')[0],fn:()=>interactNpc(n)};return}
+  for(const n of npcs)if(!introActive()&&dist(H.x,H.z,n.x,n.z)<2.8){near={label:'Bicara: '+n.name.split(',')[0],fn:()=>interactNpc(n)};return}
   for(const it of items)if(!it.auto&&dist(H.x,H.z,it.x,it.z)<2.4){near={label:it.label,fn:()=>openChest(it)};return}
   if(S.main===2&&!R.boss){
     if(dist(H.x,H.z,statue.x,statue.z)<3.2){near={label:'Baca prasasti',fn:()=>talk('Patung Surya',['"Api pertama menyambut fajar di Timur.','Lalu ia berjalan ke Barat tempat senja, naik ke Selatan, dan beristirahat di Utara."'])};return}
@@ -615,6 +623,7 @@ const mapC=$('map').getContext('2d'),mapBg=document.createElement('canvas');mapB
 {const c=mapBg.getContext('2d');for(let i=0;i<240;i+=3)for(let j=0;j<240;j+=3){const x=i-120,z=j-120,h=height(x,z);c.fillStyle=h<-.8?'#1d4a78':'#'+groundColor(x,z,h).getHexString();c.fillRect(i,j,3,3)}}
 function objective(){
   if(Dun)return dunObjective();
+  if(introActive())return nearestEnemy(60);
   if(race)return SIDE.kurir.at();const q=MAIN[S.main];return q?q.at():null;
 }
 function drawMap(){
@@ -640,7 +649,7 @@ function updateHud(dt){
   hudT-=dt;if(hudT>0)return;hudT=.12;
   $('lvn').textContent=S.lvl;$('bPot').querySelector('small').textContent=S.pots;
   $('purse').textContent=`${S.gold} koin   ${crystalCount()}/3 Bara`;
-  const q=Dun?{t:'Lantai '+Dun.floor,d:Dun.cleared?'Turun lewat tangga, atau keluar lewat portal hijau.':`Kalahkan musuh. Tersisa ${enemies.filter(e=>e.tag==='dun'&&!e.dead).length}.`}:MAIN[S.main],box=$('quest');
+  const q=Dun?{t:'Lantai '+Dun.floor,d:Dun.cleared?'Turun lewat tangga, atau keluar lewat portal hijau.':`Kalahkan musuh. Tersisa ${enemies.filter(e=>e.tag==='dun'&&!e.dead).length}.`}:introActive()?{t:'Lendir menyerang!',d:`Usir lendir dari desa. Tersisa ${enemies.filter(e=>e.tag==='intro'&&!e.dead).length}.`}:MAIN[S.main],box=$('quest');
   const side=Object.keys(SIDE).filter(id=>!Dun&&S.side[id]&&S.side[id].state===1).map(id=>SIDE[id].d(S.side[id]));
   const desc=q?(typeof q.d==='function'?q.d():q.d):'Jelajahi lembah dan selesaikan misi sampingan.';
   const key=(q?q.t:'Lembah damai')+'|'+desc+'|'+side.join('|');
@@ -682,8 +691,9 @@ function frame(now){
     if(shake>0){shake=Math.max(0,shake-dt*2.2);if(!reduceMotion){camera.position.x+=(Math.random()-.5)*shake*.55;camera.position.y+=(Math.random()-.5)*shake*.55}}
     camera.lookAt(look);camera.updateMatrixWorld();
     if(playing&&curArea!==areaName&&!paused){areaName=curArea;if(curArea!=='bawah')toast(AREA[curArea].name);if(curArea==='desa'&&built('tabib')&&S.pots<3){S.pots=3;later(2.5,()=>toast('Balai Tabib mengisi ramuanmu'))}}
-    for(const e of enemies)e.rig.g.visible=dist(e.x,e.z,H.x,H.z)<46;
-    for(const n of npcs)n.rig.g.visible=dist(n.x,n.z,H.x,H.z)<46;
+    const seen=[46,40,34][tier];
+    for(const e of enemies)e.rig.g.visible=dist(e.x,e.z,H.x,H.z)<seen;
+    for(const n of npcs)n.rig.g.visible=dist(n.x,n.z,H.x,H.z)<seen;
     updateHud(dt);
   }
   {const tx=54/sun.shadow.mapSize.x,p=snapT.set(look.x,0,look.z),u=p.dot(SUN_R),v=p.dot(SUN_U);p.addScaledVector(SUN_R,Math.round(u/tx)*tx-u).addScaledVector(SUN_U,Math.round(v/tx)*tx-v);
@@ -702,7 +712,7 @@ function begin(state){
   enemies.slice().forEach(despawn);CAMPS.forEach(c=>c.wait=0);race=null;timers.length=0;cine=0;hitStop=0;$('cine').classList.remove('on');$('hud').classList.remove('cine');
   setupStage();placeChests();placeSideItems();syncVillage();makePet(S.pet&&PETS[S.pet].own()?S.pet:'');
   $('title').hidden=true;$('hud').hidden=false;camPos.set(0,12,22);look.set(0,2,7);
-  if(S.main===0)talk('Nyai Sekar (memanggil)',['Penjaga! Kemarilah, ke dekat Lentera Agung. Waktu kita tidak banyak.'],[['Datang']]);
+  if(introActive())startIntro();else if(S.main===0)sekarCalls('Penjaga! Kemarilah, ke dekat Lentera Agung. Waktu kita tidak banyak.');
 }
 $('bNew').onclick=()=>{if(saved&&!$('bNew').dataset.sure){$('bNew').dataset.sure=1;$('bNew').textContent='Tekan lagi, progres lama dihapus';return}const d=S.diff||(saved&&saved.diff);pickClass('ksatria',cls=>{begin(Object.assign(fresh(),{cls}));S.diff=d;persist()})};
 $('bCont').onclick=()=>begin(JSON.parse(JSON.stringify(saved)));
