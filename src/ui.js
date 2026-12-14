@@ -22,6 +22,7 @@ function banner(kind,name,reward){
 /* ---------- peta dunia ---------- */
 const PLACES=[['desa',0,8.5,0],['hutan',-38,6,1],['ruin',42,5,2],['salju',0,-42,3],['gerhana',0,42,5]];
 function travelBlock(){
+  if(Dun)return'Tidak bisa berpindah dari bawah tanah.';
   if(bossNow)return'Tidak bisa berpindah saat melawan penjaga.';
   if(race)return'Selesaikan dulu antaran Tono.';
   if(R.wave)return'Desa sedang diserang. Bertahanlah di sini.';
@@ -48,3 +49,13 @@ function openMap(){
 }
 $('map').onclick=openMap;
 addEventListener('keydown',e=>{if(e.code==='KeyM'){if(!$('modal').hidden)closeModal();else openMap()}});
+
+/* ---------- pasang di layar utama (hanya tersedia di versi situs) ---------- */
+const canInstall=()=>!!window.PWA&&!PWA.standalone&&!PWA.done;
+function installApp(){
+  if(PWA.ready){PWA.install();return}
+  const steps=PWA.ios?['Buka halaman ini di Safari.','Tekan tombol Bagikan (kotak dengan panah ke atas).','Pilih "Tambah ke Layar Utama", lalu Tambah.']:['Buka menu peramban (tombol titik tiga).','Pilih "Instal aplikasi" atau "Tambahkan ke layar utama".'];
+  const list=el('ol');steps.forEach(t=>list.append(el('li',t)));
+  const wasOpen=!paused;modal('Pasang di layar utama',[el('p','Game terbuka layar penuh dan tetap bisa dimainkan tanpa internet.'),list,btn('Mengerti',()=>{closeModal();if(!wasOpen&&playing)paused=false},'main')]);
+}
+if(window.PWA){const b=btn('Pasang di layar utama',installApp,'install');$('title').querySelector('.row').append(b);const sync=()=>b.hidden=!canInstall();PWA.onchange=sync;sync()}

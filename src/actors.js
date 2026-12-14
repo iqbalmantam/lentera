@@ -13,8 +13,8 @@ function audioStart(){
     const wind=AC.createBufferSource();wind.buffer=noiseBuf;wind.loop=true;const lp=AC.createBiquadFilter();lp.type='lowpass';lp.frequency.value=420;windGain=AC.createGain();windGain.gain.value=0;wind.connect(lp);lp.connect(windGain);windGain.connect(master);wind.start();
     let step=0;const penta=[0,2,4,7,9,12,14,16];
     setInterval(()=>{if(document.hidden||AC.state!=='running')return;
-      const area=typeof curArea==='string'?curArea:'desa',song=SONG[area],boss=typeof bossNow!=='undefined'&&!!bossNow,fight=boss||(typeof inFight!=='undefined'&&inFight);
-      windGain.gain.setTargetAtTime(soundOn?({salju:.09,gerhana:.07,ruin:.035,hutan:.025,desa:.012}[area]):0,AC.currentTime,1);
+      const area=typeof curArea==='string'?curArea:'desa',song=SONG[area]||SONG.gerhana,boss=typeof bossNow!=='undefined'&&!!bossNow,fight=boss||(typeof inFight!=='undefined'&&inFight);
+      windGain.gain.setTargetAtTime(soundOn?({salju:.09,gerhana:.07,ruin:.035,hutan:.025,desa:.012}[area]||0):0,AC.currentTime,1);
       if(!soundOn)return;const chord=song.chords[Math.floor(step/16)%4];
       if(step%16===0)chord.forEach(n=>pad(semi(song.root/2,n),4.6,.045));
       if(step%8===0)tone(semi(song.root/4,chord[0]),1.6,'sine',.11,0,1,.2);

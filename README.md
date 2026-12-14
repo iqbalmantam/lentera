@@ -30,6 +30,16 @@ Ksatria, Barbar, Penyihir, dan Pemanah. Dipilih saat memulai game baru, dan bisa
 
 Didapat dari peti dan bos, terlihat di tubuh pahlawan, dan bisa diganti lewat tas → Perlengkapan.
 
+## Pendamping, desa, dan ruang bawah tanah
+
+- Tiga hewan pendamping: Kunang Lentera, Lendir Jinak, dan Anak Serigala (lewat tas → Pendamping).
+- Empat bangunan desa yang dibeli dengan koin, masing-masing memberi bonus tetap.
+- Ruang bawah tanah dengan denah acak; musuh makin kuat tiap lantai.
+
+## Pasang di layar utama
+
+Di versi situs (GitHub Pages) tekan **Pasang di layar utama** pada halaman judul. Setelah dibuka sekali, game bisa dimainkan tanpa internet.
+
 ## Struktur
 
 | Berkas | Isi |
@@ -41,6 +51,9 @@ Didapat dari peti dan bos, terlihat di tubuh pahlawan, dan bisa diganti lewat ta
 | `src/beasts.js` | model dan gerak monster |
 | `src/heroes.js` | kelas pahlawan dan layar pilih |
 | `src/gear.js` | senjata, perisai, dan efeknya |
+| `src/pet.js`, `src/village.js`, `src/dungeon.js` | pendamping, bangunan desa, ruang bawah tanah |
+| `src/sw.js` | templat penyimpanan luring (menjadi `sw.js`) |
+| `manifest.webmanifest`, `icons/` | pemasangan di layar utama |
 | `src/game.js` | misi, pertarungan, kendali |
 | `src/ui.js` | potret tokoh, spanduk misi, peta dunia |
 | `build.py` | menyatukan `src/` menjadi `index.html` |

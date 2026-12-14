@@ -1,7 +1,7 @@
 CDN='https://cdn.jsdelivr.net/npm/three@0.147.0/'
 libs=['build/three.min.js','examples/js/loaders/GLTFLoader.js','examples/js/utils/SkeletonUtils.js','examples/js/shaders/CopyShader.js','examples/js/shaders/LuminosityHighPassShader.js','examples/js/postprocessing/EffectComposer.js','examples/js/postprocessing/RenderPass.js','examples/js/postprocessing/ShaderPass.js','examples/js/postprocessing/UnrealBloomPass.js']
 page=open('src/page.html').read()
-js=''.join(open('src/%s.js'%n).read() for n in ['world','chars','actors','beasts','heroes','gear','game','ui'])
+js=''.join(open('src/%s.js'%n).read() for n in ['world','chars','actors','beasts','heroes','gear','pet','village','dungeon','game','ui'])
 js=js.replace('/* ---------- wilayah ---------- */','/* ---------- wilayah ---------- */',1)
 # models.js harus ada setelah scene dan height(), sebelum dipakai membangun dunia
 mark='/* ---------- medan ---------- */'
@@ -29,4 +29,27 @@ try{
 })();
 </script>
 """
-open('index.html','w').write('<!doctype html>\n<html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><style>body{margin:0}[hidden]{display:none!important}</style></head><body>\n'+page+tags+boot+'</body></html>\n')
+# pasang di layar utama (hanya versi situs sendiri, bukan artifact)
+pwa='''<link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icons/icon-192.png"><link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="theme-color" content="#0b1026"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<script>
+(()=>{let ev=null;const P=window.PWA={onchange:null,
+  get standalone(){return navigator.standalone===true||matchMedia('(display-mode: standalone),(display-mode: fullscreen)').matches&&!document.fullscreenElement},
+  get ios(){return /iphone|ipad|ipod/i.test(navigator.userAgent)||navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1},
+  get ready(){return !!ev},
+  async install(){const e=ev;ev=null;e.prompt();const r=await e.userChoice;P.onchange&&P.onchange();return r.outcome}};
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();ev=e;P.onchange&&P.onchange()});
+addEventListener('appinstalled',()=>{ev=null;P.done=true;P.onchange&&P.onchange()});
+if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));})();
+</script>'''
+import hashlib,json
+def sidik(*isi):
+    h=hashlib.sha1()
+    for b in isi:h.update(b)
+    return h.hexdigest()[:8]
+open('index.html','w').write('<!doctype html>\n<html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><style>body{margin:0}[hidden]{display:none!important}</style>\n'+pwa+'\n</head><body>\n'+page+tags+boot+'</body></html>\n')
+libs_url=[CDN+l for l in libs]
+open('sw.js','w').write(open('src/sw.js').read()
+    .replace('__APP__',sidik(open('index.html','rb').read(),open('manifest.webmanifest','rb').read()))
+    .replace('__ASET__',sidik(open('assets/chars.json','rb').read(),open('assets/props.json','rb').read(),json.dumps(libs_url).encode()))
+    .replace('__LIBS__',json.dumps(libs_url)))
