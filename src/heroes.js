@@ -15,7 +15,8 @@ const CLASSES={
 };
 const classOf=()=>CLASSES[S.cls]||CLASSES.ksatria;
 function makeHero(id){const c=CLASSES[id]||CLASSES.ksatria;
-  const r=character(c.key,{blade:c.blade,hide:c.hide,tint:c.tint,lantern:true});
+  const cl=CLASSES[id]?id:'ksatria',w=weapon();
+  const r=character(c.key,{blade:c.blade&&armName(cl,w),hide:armHide(cl,c.hide),tint:c.tint,lantern:true});dress(r,cl);
   for(const n of['bSpin','bBolt'])document.getElementById(n).setAttribute('aria-label',n==='bSpin'?c.s1:c.s2);
   return r}
 

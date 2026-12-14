@@ -26,6 +26,10 @@ Simpanan game tersimpan di peramban (localStorage).
 
 Ksatria, Barbar, Penyihir, dan Pemanah. Dipilih saat memulai game baru, dan bisa diganti lewat tas saat berada di desa.
 
+## Senjata dan perisai
+
+Didapat dari peti dan bos, terlihat di tubuh pahlawan, dan bisa diganti lewat tas → Perlengkapan.
+
 ## Struktur
 
 | Berkas | Isi |
@@ -36,6 +40,7 @@ Ksatria, Barbar, Penyihir, dan Pemanah. Dipilih saat memulai game baru, dan bisa
 | `src/actors.js` | makhluk, suara, musik |
 | `src/beasts.js` | model dan gerak monster |
 | `src/heroes.js` | kelas pahlawan dan layar pilih |
+| `src/gear.js` | senjata, perisai, dan efeknya |
 | `src/game.js` | misi, pertarungan, kendali |
 | `src/ui.js` | potret tokoh, spanduk misi, peta dunia |
 | `build.py` | menyatukan `src/` menjadi `index.html` |

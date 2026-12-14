@@ -6,16 +6,10 @@ const faces={};
 function portrait(name){
   const key=Object.keys(FACE).find(k=>name.startsWith(k.split(' ').pop())||name.startsWith(k));if(!key||!FACE[key])return null;
   if(key in faces)return faces[key];
-  const N=192,rt=new THREE.WebGLRenderTarget(N,N,{samples:4}),sc=new THREE.Scene(),cam=new THREE.PerspectiveCamera(26,1,.1,30);
-  const rig=character(...FACE[key]);rig.g.scale.setScalar(1);rig.g.children.forEach(o=>{if(o.geometry===blobGeo)o.visible=false});rig.mixer.update(.2);sc.add(rig.g);rig.g.rotation.y=.32;
-  sc.add(new THREE.HemisphereLight(0xfff1dc,0x2a2f55,.95));const d=new THREE.DirectionalLight(0xffdfae,.9);d.position.set(2,3,4);sc.add(d);
+  const rig=character(...FACE[key]);rig.g.scale.setScalar(1);rig.g.children.forEach(o=>{if(o.geometry===blobGeo)o.visible=false});rig.mixer.update(.2);rig.g.rotation.y=.32;
   rig.g.updateMatrixWorld(true);const head=rig.bone(/^head$/i),p=new V3(0,1.3,0);if(head)head.getWorldPosition(p);
-  cam.position.set(0,p.y+.42,3.5);cam.lookAt(0,p.y+.36,0);
-  const prev=renderer.getRenderTarget(),clear=renderer.getClearAlpha();renderer.setClearAlpha(0);renderer.setRenderTarget(rt);renderer.clear();renderer.render(sc,cam);
-  const px=new Uint8Array(N*N*4);renderer.readRenderTargetPixels(rt,0,0,N,N,px);renderer.setRenderTarget(prev);renderer.setClearAlpha(clear);rt.dispose();
-  const c=document.createElement('canvas');c.width=c.height=N;const x=c.getContext('2d'),img=x.createImageData(N,N);
-  for(let j=0;j<N;j++)for(let i=0;i<N;i++){const s=((N-1-j)*N+i)*4,o=(j*N+i)*4,a=px[s+3];for(let k=0;k<3;k++)img.data[o+k]=a?255*Math.pow(Math.min(1,px[s+k]/a),1/2.1):0;img.data[o+3]=a}
-  x.putImageData(img,0,0);return faces[key]=c.toDataURL();
+  const cam=new THREE.PerspectiveCamera(26,1,.1,30);cam.position.set(0,p.y+.42,3.5);cam.lookAt(0,p.y+.36,0);
+  return faces[key]=renderShot(rig.g,192,192,cam);
 }
 
 /* ---------- spanduk misi selesai ---------- */

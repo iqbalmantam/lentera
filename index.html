@@ -100,6 +100,15 @@ svg.i{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:2;stroke
 #banner small{font-size:14px;white-space:pre;font-variant-numeric:tabular-nums}
 @keyframes unfurl{from{clip-path:inset(0 50%);opacity:0}to{clip-path:inset(0);opacity:1}}
 canvas.world{display:block;width:100%;max-height:44vh;object-fit:contain;border-radius:14px;margin-bottom:8px}
+.card h3{margin:6px 0 0;font:400 18px var(--title);color:#ffe2a6}
+.look{display:block;width:144px;height:180px;margin:0 auto 6px;background:radial-gradient(ellipse at 50% 88%,rgba(255,191,71,.32),transparent 62%)}
+.gear{display:grid;gap:6px;margin-bottom:10px}
+.card button.kit{display:grid;grid-template-columns:52px minmax(0,1fr);gap:10px;align-items:center;height:auto;padding:6px 10px 6px 6px;text-align:left}
+.kit i{width:52px;height:52px;border-radius:10px;background:radial-gradient(circle,#343f75,#111838)}
+.kit img{width:52px;height:52px}
+.kit b,.kit small{display:block}.kit small{font-weight:500;font-size:13px;line-height:1.3;color:var(--mute)}
+.card button.kit[aria-pressed=true]{border:2px solid var(--amber);padding:5px 9px 5px 5px;background:#2a2f63}
+.card button.kit[aria-pressed=true] b{color:var(--amber)}
 #modal{z-index:9}
 .card>button.wide,.card>#pickGo~button{width:100%;margin-bottom:8px}
 .card>#pickGo~button{margin:8px 0 0}
@@ -932,7 +941,8 @@ const CLASSES={
 };
 const classOf=()=>CLASSES[S.cls]||CLASSES.ksatria;
 function makeHero(id){const c=CLASSES[id]||CLASSES.ksatria;
-  const r=character(c.key,{blade:c.blade,hide:c.hide,tint:c.tint,lantern:true});
+  const cl=CLASSES[id]?id:'ksatria',w=weapon();
+  const r=character(c.key,{blade:c.blade&&armName(cl,w),hide:armHide(cl,c.hide),tint:c.tint,lantern:true});dress(r,cl);
   for(const n of['bSpin','bBolt'])document.getElementById(n).setAttribute('aria-label',n==='bSpin'?c.s1:c.s2);
   return r}
 
@@ -946,24 +956,98 @@ function pickClass(current,done,title='Pilih pahlawanmu'){
     cards[id]=b;grid.append(b)}
   modal(title,[grid,info,go,btn('Batal',closeModal)]);select(chosen);
 }
+/* ---------- perlengkapan: senjata dan perisai ---------- */
+/* kepemilikan diturunkan dari peti yang sudah dibuka dan bos yang sudah kalah, jadi simpanan lama ikut mendapatkannya */
+const WEAPONS={
+  '':{name:'Senjata bawaan',desc:'Senjata awalmu.',atk:0},
+  besi:{name:'Tempaan Besi',desc:'Serang +8%.',atk:.08,tint:'#eaf2ff',glow:'#2a3550',power:1,from:'Peti di ujung Hutan Kabut',chest:1},
+  akar:{name:'Tempaan Akar',desc:'Serang +15%. Menyedot 3% luka jadi darah.',atk:.15,steal:.03,tint:'#c9ffb8',glow:'#2fbf3a',power:1.2,fx:'#7dff6a',from:'Kalahkan Ratu Akar',stage:1},
+  surya:{name:'Tempaan Surya',desc:'Serang +28%. Kritis +10%.',atk:.28,crit:.1,tint:'#ffe7a8',glow:'#e89a10',power:1.3,fx:'#ffc22e',big:true,from:'Kalahkan Penjaga Batu',stage:2},
+  embun:{name:'Tempaan Embun',desc:'Serang +40%. Musuh biasa melambat.',atk:.4,slow:2,tint:'#d4f4ff',glow:'#1f9fe0',power:1.4,fx:'#7fdcff',big:true,from:'Kalahkan Ratu Salju',stage:3},
+  gerhana:{name:'Tempaan Gerhana',desc:'Serang +55%. Kritis +8%, sedot darah 2%.',atk:.55,crit:.08,steal:.02,tint:'#e6c8ff',glow:'#8a1fd0',power:1.7,fx:'#c46bff',big:true,from:'Kalahkan Raja Gerhana',stage:5}
+};
+const SHIELDS={
+  '':{name:'Tanpa perisai tambahan',desc:'Tampilan bawaan pahlawan.'},
+  bundar:{name:'Perisai Bundar',desc:'Luka diterima -8%.',guard:.08,mesh:'Round_Shield',from:'Peti di barat laut desa',chest:0},
+  duri:{name:'Perisai Duri',desc:'Luka -10%. Penyerang dekat terkena balasan.',guard:.1,reflect:.6,mesh:'Spike_Shield',from:'Peti di Tanah Gerhana barat',chest:4},
+  lencana:{name:'Lencana Surya',desc:'Luka -12%. Jurus pulih 10% lebih cepat.',guard:.12,cdr:.1,mesh:'Badge_Shield',tint:'#ffe7a8',glow:'#a86a08',from:'Peti di Reruntuhan Surya',chest:3},
+  menara:{name:'Perisai Menara',desc:'Luka -22%. Gerak 6% lebih lambat.',guard:.22,slow:.06,mesh:'Rectangle_Shield',from:'Peti di Puncak Beku',chest:5}
+};
+const weapon=()=>WEAPONS[S.wpn]||WEAPONS[''],shield=()=>SHIELDS[S.shd]||SHIELDS[''];
+const ownsGear=(T,id)=>{if(!id)return true;const d=T[id];return d.chest!==undefined?S.chests.includes(d.chest):d.stage===5?!!S.done:S.main>d.stage};
+/* bentuk senjata tiap kelas */
+const ARMS={ksatria:{src:'knight',base:'1H_Sword',big:'2H_Sword'},barbar:{src:'barbarian',base:'2H_Axe'},penyihir:{src:'mage',base:'2H_Staff'},pemanah:{src:'hooded',base:'1H_Crossbow',big:'2H_Crossbow'}};
+const armName=(cls,w)=>w.big&&ARMS[cls].big||ARMS[cls].base;
+function armHide(cls,hide){const a=ARMS[cls],use=armName(cls,weapon());return use===a.base?hide:hide.filter(h=>h!==use).concat(a.base)}
+const gearMat=(map,d)=>new THREE.MeshStandardMaterial({map,color:C(d.tint||'#ffffff'),emissive:C(d.glow||'#000000'),emissiveIntensity:(d.power||1)*.42,roughness:.45,metalness:.2});
+const localBlade=m=>{m.geometry.computeBoundingBox();const b=m.geometry.boundingBox,s=b.getSize(new V3()),c=b.getCenter(new V3()),ax=s.x>s.y&&s.x>s.z?'x':s.y>s.z?'y':'z';
+  const far=Math.abs(b.max[ax])>Math.abs(b.min[ax])?b.max[ax]:b.min[ax],a=c.clone(),t=c.clone();a[ax]=far*.3;t[ax]=far;return{mesh:m,a,t}};
+function dress(r,cls){
+  const w=weapon(),m=r.parts[armName(cls,w)];
+  if(m&&S.wpn){m.material=gearMat(m.material.map,w);
+    if(w.fx){const b=localBlade(m),s=new V3();r.g.updateMatrixWorld(true);m.getWorldScale(s);
+      const g=glow(w.fx,.75,m,.32);g.position.copy(b.t).multiplyScalar(.85);g.scale.divideScalar(s.x||1)}}
+  const d=shield();if(!d.mesh)return;
+  for(const n in r.parts)if(/Shield/.test(n))r.parts[n].visible=false;
+  let p=r.parts[d.mesh];
+  if(p)p.visible=true;
+  else{const src=ASSETS.chars.knight.scene.getObjectByName(d.mesh),hand=r.bone(/handslot.?l$/i);if(!src||!hand)return;
+    p=src.clone();p.visible=true;denorm(p.geometry);p.castShadow=true;p.frustumCulled=false;hand.add(p);r.parts[d.mesh]=p}
+  p.material=gearMat(src0(d.mesh).material.map,d);
+}
+const src0=name=>ASSETS.chars.knight.scene.getObjectByName(name);
+/* potret sebuah objek ke gambar */
+function renderShot(obj,w,h,cam){
+  const rt=new THREE.WebGLRenderTarget(w,h,{samples:4}),sc=new THREE.Scene();sc.add(obj);
+  sc.add(new THREE.HemisphereLight(0xfff1dc,0x2a2f55,.95));const d=new THREE.DirectionalLight(0xffdfae,.9);d.position.set(2,3,4);sc.add(d);
+  const prev=renderer.getRenderTarget(),clear=renderer.getClearAlpha();renderer.setClearAlpha(0);renderer.setRenderTarget(rt);renderer.clear();renderer.render(sc,cam);
+  const px=new Uint8Array(w*h*4);renderer.readRenderTargetPixels(rt,0,0,w,h,px);renderer.setRenderTarget(prev);renderer.setClearAlpha(clear);rt.dispose();
+  const c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d'),img=x.createImageData(w,h);
+  for(let j=0;j<h;j++)for(let i=0;i<w;i++){const s=((h-1-j)*w+i)*4,o=(j*w+i)*4,a=px[s+3];for(let k=0;k<3;k++)img.data[o+k]=a?255*Math.pow(Math.min(1,px[s+k]/a),1/2.1):0;img.data[o+3]=a}
+  x.putImageData(img,0,0);return c.toDataURL();
+}
+const thumbs={};
+function gearThumb(srcKey,name,d,tilt){
+  const key=name+'|'+(d.tint||'')+(d.glow||'');if(thumbs[key])return thumbs[key];
+  const src=ASSETS.chars[srcKey].scene.getObjectByName(name);if(!src)return'';
+  const m=src.clone();m.visible=true;denorm(m.geometry);m.material=gearMat(src.material.map,d);m.position.set(0,0,0);m.rotation.set(0,0,0);
+  const inner=new THREE.Group(),g=new THREE.Group();inner.add(m);g.add(inner);
+  const box=new THREE.Box3().setFromObject(inner),c=box.getCenter(new V3()),s=box.getSize(new V3());m.position.sub(c);
+  inner.rotation.y=tilt?.5:s.x<s.z?Math.PI/2-.35:-.35;g.rotation.z=tilt?-.75:0;
+  const size=Math.max(s.x,s.y,s.z),cam=new THREE.PerspectiveCamera(26,1,.01,100);cam.position.set(0,0,size*(tilt?2.2:2.5));cam.lookAt(0,0,0);
+  return thumbs[key]=renderShot(g,128,128,cam);
+}
+function heroShot(){
+  const r=makeHero(S.cls);r.g.scale.setScalar(1);r.g.children.forEach(o=>{if(o.geometry===blobGeo)o.visible=false});r.mixer.update(.2);r.g.rotation.y=.2;
+  const cam=new THREE.PerspectiveCamera(28,.8,.1,30);cam.position.set(0,1.45,4.7);cam.lookAt(0,1.06,0);
+  return renderShot(r.g,256,320,cam);
+}
 /* ================= keadaan ================= */
 const KEY='penjaga-lentera-v1';
-const fresh=()=>({v:1,lvl:1,xp:0,gold:20,pots:3,atkUp:0,armUp:0,perks:{},main:0,side:{},chests:[],at:0,done:false});
+const fresh=()=>({v:1,lvl:1,xp:0,gold:20,pots:3,atkUp:0,armUp:0,perks:{},wpn:'',shd:'',main:0,side:{},chests:[],at:0,done:false});
 let S=fresh(),saved=null,dbRef=null,dbChain=Promise.resolve(),playing=false,paused=false,curArea='desa',bossNow=null,T=0,shake=0;
 const perk=k=>S.perks[k]||0;
 const DIFF={santai:{dmg:.6,hp:.8,name:'santai'},normal:{dmg:1,hp:1,name:'normal'},berat:{dmg:1.4,hp:1.3,name:'tantangan'}};
 const diff=()=>DIFF[S.diff]||DIFF.normal;
 const stat={
   get maxHp(){return Math.round((100+(S.lvl-1)*16+S.armUp*30+perk('hp')*40)*classOf().hp)},
-  get atk(){return Math.round((15+(S.lvl-1)*3+S.atkUp*6+perk('atk')*5)*classOf().atk)},
-  get spd(){return 7*(1+perk('spd')*.1)*classOf().spd},
-  get crit(){return .08+perk('crit')*.1},
-  get cdr(){return 1-Math.min(.45,perk('cdr')*.15)},
+  get atk(){return Math.round((15+(S.lvl-1)*3+S.atkUp*6+perk('atk')*5)*classOf().atk*(1+weapon().atk))},
+  get spd(){return 7*(1+perk('spd')*.1)*classOf().spd*(1-(shield().slow||0))},
+  get crit(){return .08+perk('crit')*.1+(weapon().crit||0)},
+  get cdr(){return 1-Math.min(.45,perk('cdr')*.15+(shield().cdr||0))},
   get need(){return Math.round(45*Math.pow(S.lvl,1.35))}
 };
 let hero,heroId;
 function setHero(id){if(id===heroId)return;if(hero){scene.remove(hero.g);hero.mixer.stopAllAction()}heroId=id;hero=makeHero(id);scene.add(hero.g);xray(hero)}
 setHero('ksatria');
+function paintGear(){const w=weapon();slashMat.color.copy(C(w.fx||'#ffe2a0'));trail.paint(w.fx)}
+function refreshHero(){const p=hero.g.position.clone(),a=hero.g.rotation.y;heroId=null;setHero(S.cls||'ksatria');hero.g.position.copy(p);hero.g.rotation.y=a;paintGear()}
+function equip(slot,id){const T=slot==='wpn'?WEAPONS:SHIELDS;if(!T[id]||!ownsGear(T,id))return false;S[slot]=id;refreshHero();persist();return true}
+/* senjata yang lebih kuat langsung dipakai; perisai hanya kalau belum memakai satu pun */
+function newGear(slot,id,delay=0){const T=slot==='wpn'?WEAPONS:SHIELDS,d=T[id];
+  if(slot==='wpn'?d.atk>weapon().atk:!S.shd)equip(slot,id);
+  later(delay,()=>{banner('Perlengkapan baru',d.name,d.desc);SFX.level()})}
+const gearBy=test=>{for(const[slot,T] of[['wpn',WEAPONS],['shd',SHIELDS]])for(const id in T)if(id&&test(T[id],id))return[slot,id]};
 const H={x:0,z:7,face:Math.PI,hp:100,atk:{t:1,combo:0},queued:false,cd:{spin:0,bolt:0,dodge:0},inv:0,dash:0,dx:0,dz:0,speed:0,combo:0,comboT:0,step:0};
 
 function persist(){
@@ -1067,12 +1151,12 @@ const trail=(()=>{const N=14,geo=new THREE.BufferGeometry(),pos=new Float32Array
   for(let i=0;i<N-1;i++){const a=i*2;idx.push(a,a+1,a+2,a+1,a+3,a+2)}geo.setIndex(idx);
   geo.setAttribute('position',new THREE.BufferAttribute(pos,3));geo.setAttribute('color',new THREE.BufferAttribute(col,3));
   const m=new THREE.Mesh(geo,new THREE.MeshBasicMaterial({vertexColors:true,side:THREE.DoubleSide,transparent:true,blending:THREE.AdditiveBlending,depthWrite:false}));m.frustumCulled=false;scene.add(m);
-  const pts=[],base=new V3(),tip=new V3(),tint=C('#ffb545').convertSRGBToLinear();
-  return{update(on,dt){
+  const pts=[],base=new V3(),tip=new V3(),tint=C('#ffb545').convertSRGBToLinear(),hi=[.55,.42,.2];
+  return{paint(fx){tint.copy(C(fx||'#ffb545').convertSRGBToLinear());const c=fx?C(fx):null;hi.splice(0,3,...(c?[c.r*.55,c.g*.55,c.b*.55]:[.55,.42,.2]))},update(on,dt){
     for(const p of pts)p.age+=dt;while(pts.length&&pts[pts.length-1].age>.16)pts.pop();
     if(on&&hero.blade){hero.g.updateMatrixWorld(true);const b=hero.blade;b.mesh.localToWorld(base.copy(b.a));b.mesh.localToWorld(tip.copy(b.t));pts.unshift({a:base.clone(),b:tip.clone(),age:0});if(pts.length>N)pts.pop()}
     for(let i=0;i<N;i++){const p=pts[Math.min(i,pts.length-1)];if(!p){col.fill(0);break}const f=i<pts.length?Math.max(0,1-p.age/.16):0;
-      pos.set([p.a.x,p.a.y,p.a.z,p.b.x,p.b.y,p.b.z],i*6);col.set([tint.r*f*.08,tint.g*f*.08,tint.b*f*.08,f*.55,f*.42,f*.2],i*6)}
+      pos.set([p.a.x,p.a.y,p.a.z,p.b.x,p.b.y,p.b.z],i*6);col.set([tint.r*f*.08,tint.g*f*.08,tint.b*f*.08,f*hi[0],f*hi[1],f*hi[2]],i*6)}
     geo.attributes.position.needsUpdate=geo.attributes.color.needsUpdate=true;}}})();
 const lockRing=decal('#ffd35a');lockRing.visible=false;scene.add(lockRing);
 const sparks=[];const sparkGeo=BOX(.13,.13,.13),sparkMats={};
@@ -1097,7 +1181,8 @@ function damageEnemy(e,amount,kx=0,kz=0){
   if(!e.kind.boss){e.stagger=.22;e.wind=0;e.cool=Math.max(e.cool,.45);if(e.decal){scene.remove(e.decal);e.decal=null}}if(!e.kind.boss){e.kx+=kx*7;e.kz+=kz*7;e.bar.visible=true;drawBar(e)}
   floatText(e.x,height(e.x,e.z)+e.top*.8,e.z,crit?d+'!':d,crit?'#ffbf47':'#ffffff');
   burst(e.x,height(e.x,e.z)+Math.min(2,e.top*.55),e.z,e.kind.color,7,4);SFX.hit();shake=Math.max(shake,crit?.28:.12);
-  if(perk('life'))H.hp=Math.min(stat.maxHp,H.hp+d*.04*perk('life'));
+  const steal=.04*perk('life')+(weapon().steal||0);if(steal&&H.hp>0)H.hp=Math.min(stat.maxHp,H.hp+d*steal);
+  if(weapon().slow&&!e.kind.boss)e.slow=weapon().slow;
   if(e.hp<=0)killEnemy(e);
 }
 function killEnemy(e){
@@ -1120,9 +1205,10 @@ function choosePerk(){
   const list=$('modal').querySelector('.list');
   pool.forEach(([k,n,d])=>{const b=btn('',()=>{S.perks[k]=perk(k)+1;pendingPerks--;H.hp=stat.maxHp;closeModal();persist()},'choice');b.append(el('span',n),el('small',d));list.append(b)});
 }
-function hurt(dmg){
+function hurt(dmg,from){
   if(H.inv>0||H.hp<=0||paused)return;
-  const d=Math.max(1,Math.round(dmg*diff().dmg*(1-Math.min(.4,S.armUp*.07))));H.hp-=d;H.inv=.55;shake=Math.max(shake,.4);hitStop=Math.max(hitStop,.07);buzz(45);SFX.hurt();
+  const d=Math.max(1,Math.round(dmg*diff().dmg*(1-Math.min(.4,S.armUp*.07))*(1-(shield().guard||0))));H.hp-=d;H.inv=.55;shake=Math.max(shake,.4);hitStop=Math.max(hitStop,.07);buzz(45);SFX.hurt();
+  if(from&&shield().reflect&&!from.dead)damageEnemy(from,stat.atk*shield().reflect);
   floatText(H.x,height(H.x,H.z)+2.2,H.z,'-'+d,'#ff5d73');$('hurt').style.opacity=.7;setTimeout(()=>$('hurt').style.opacity=0,140);
   if(H.hp<=0)die();
 }
@@ -1140,7 +1226,7 @@ function attack(){
 }
 function strikeNow(){
   const c=classOf(),heavy=H.atk.combo===2,reach=(heavy?3.3:2.8)+c.reach,fx=Math.sin(H.face),fz=Math.cos(H.face),q=c.ranged;
-  if(q){shoot(H.x+fx*.7,H.z+fz*.7,H.face,q.speed,q.color,stat.atk*(heavy?1.6:1),true,q.size*(heavy?1.6:1),{arrow:q.arrow,splash:q.splash&&heavy,pierce:q.arrow&&heavy,life:.8});return}
+  if(q){shoot(H.x+fx*.7,H.z+fz*.7,H.face,q.speed,weapon().fx||q.color,stat.atk*(heavy?1.6:1),true,q.size*(heavy?1.6:1),{arrow:q.arrow,splash:q.splash&&heavy,pierce:q.arrow&&heavy,life:.8});return}
   for(const e of enemies.slice()){if(e.dead)continue;const dx=e.x-H.x,dz=e.z-H.z,d=Math.hypot(dx,dz);
     if(d>reach+e.kind.r)continue;if(d>e.kind.r+.6&&(dx*fx+dz*fz)/d<(heavy?.25:.1))continue;
     damageEnemy(e,stat.atk*(heavy?1.7:1),dx/(d||1),dz/(d||1))}
@@ -1199,6 +1285,7 @@ const MAIN=[
 function crystalCount(){return clamp(S.main-1,0,3)}
 function completeMain(){
   const q=MAIN[S.main];S.gold+=q.reward[1];S.main++;R={};SFX.quest();banner('Misi selesai',q.t,'+'+q.reward[0]+' XP   +'+q.reward[1]+' koin');gainXp(q.reward[0]);
+  const prize=gearBy(d=>d.stage===(q===MAIN[5]?5:S.main-1));if(prize&&ownsGear(prize[0]==='wpn'?WEAPONS:SHIELDS,prize[1]))newGear(...prize,4.6);
   if(S.main>=2&&S.main<=4){const names=['Bara Api','Bara Surya','Bara Es'];toast(names[S.main-2]+' kembali ke Lentera Agung',4000)}
   if(S.main===2)setTimeout(()=>toast('Jurus baru: '+classOf().s2,3200),4100);
   persist();setupStage();
@@ -1340,12 +1427,24 @@ function lightBrazier(i){
   else{toast('Urutan salah. Api padam dan penjaga terbangun!');brazierStep=0;braziers.forEach(x=>{x.lit=false;x.f.visible=false});SFX.hurt();
     spawn('kumbang',b.x+4,b.z+2,{tag:'quest',aggro:20});spawn('kumbang',b.x-4,b.z-2,{tag:'quest',aggro:20})}
 }
-function openChest(it){S.chests.push(it.i);const g=40+it.i*10;S.gold+=g;S.pots++;SFX.coin();burst(it.x,height(it.x,it.z)+1,it.z,'#ffd35a',36,6);toast(`Peti: +${g} koin, +1 ramuan (${S.chests.length}/${CHESTS.length})`);removeItem(it);gainXp(25);persist()}
+function openChest(it){S.chests.push(it.i);const g=40+it.i*10;S.gold+=g;S.pots++;SFX.coin();burst(it.x,height(it.x,it.z)+1,it.z,'#ffd35a',36,6);toast(`Peti: +${g} koin, +1 ramuan (${S.chests.length}/${CHESTS.length})`);removeItem(it);const g2=gearBy(d=>d.chest===it.i);if(g2)newGear(...g2);gainXp(25);persist()}
 function interact(){if(near&&!paused){const f=near.fn;near=null;f()}}
 
 /* ================= tas & pengaturan ================= */
 function switchClass(id){const k=H.hp/stat.maxHp;S.cls=id;setHero(id);H.hp=stat.maxHp*k;H.atk={t:1,combo:0};H.queued=false;
   burst(H.x,height(H.x,H.z)+1,H.z,'#ffd35a',30,5);shockwave(H.x,H.z,'#ffd35a',3,.4);SFX.level();toast('Kamu sekarang '+classOf().name+'.');persist()}
+function gearMenu(){
+  const locked=!!bossNow,see=el('img',undefined,'look');see.alt='Tampilan '+classOf().name+' dengan perlengkapan sekarang';see.src=heroShot();
+  const sum=el('p',`Serang ${stat.atk}, tahan ${Math.round((shield().guard||0)*100)}%, kritis ${Math.round(stat.crit*100)}%.`,'skills');
+  const group=(slot,T,title)=>{const box=el('div',undefined,'gear');box.append(el('h3',title));
+    for(const id in T){const d=T[id],have=ownsGear(T,id),b=btn('',()=>{equip(slot,id);const y=$('modal').firstElementChild.scrollTop;gearMenu();const c=$('modal').firstElementChild;c.scrollTop=y;const f=c.querySelector(`[data-g="${slot}${id}"]`);f&&f.focus({preventScroll:true})},'kit');
+      b.dataset.g=slot+id;b.disabled=!have||locked;b.setAttribute('aria-pressed',(S[slot]||'')===id);
+      const pic=el('i'),txt=el('span');
+      if(have&&(slot==='wpn'||d.mesh)){const img=el('img');img.alt='';const a=ARMS[S.cls];img.src=slot==='wpn'?gearThumb(a.src,armName(S.cls,d),d,true):gearThumb('knight',d.mesh,d,false);pic.append(img)}
+      txt.append(el('b',have?d.name:'Belum ditemukan'),el('small',have?d.desc:d.from+'.'));b.append(pic,txt);box.append(b)}
+    return box};
+  modal('Perlengkapan',[see,sum,group('wpn',WEAPONS,'Senjata'),group('shd',SHIELDS,'Perisai'),...(locked?[el('p','Tidak bisa diganti saat melawan penjaga.','hint')]:[]),btn('Selesai',closeModal,'main')]);
+}
 function bag(){
   const list=el('div',undefined,'list');
   const add=(n,d,tag)=>{const r=el('div',undefined,'item'),l=el('div');l.append(el('b',n),el('small',d));r.append(l);if(tag)r.append(el('small',tag));list.append(r)};
@@ -1356,7 +1455,8 @@ function bag(){
   add(classOf().name,`Level ${S.lvl}, serang ${stat.atk}, darah ${stat.maxHp}, kritis ${Math.round(stat.crit*100)}%`);
   add('Bara',`${crystalCount()} dari 3 sudah kembali`);
   const swap=btn('Ganti pahlawan',()=>pickClass(S.cls,switchClass,'Ganti pahlawan'));swap.disabled=!inVillage;swap.className='wide';
-  modal('Catatan petualang',[list,el('p',inVillage?'Level, koin, dan misi tetap sama saat berganti.':'Ganti pahlawan hanya bisa di desa saat aman.','hint'),swap,btn('Tutup',closeModal,'main')]);
+  const kit=btn('Perlengkapan: '+(S.wpn?weapon().name:'bawaan'),gearMenu);kit.className='wide';
+  modal('Catatan petualang',[list,kit,el('p',inVillage?'Level, koin, dan misi tetap sama saat berganti.':'Ganti pahlawan hanya bisa di desa saat aman.','hint'),swap,btn('Tutup',closeModal,'main')]);
 }
 function settings(){
   modal('Pengaturan',[el('p','Permainan tersimpan otomatis.'),Object.assign(el('div',undefined,'list'),{}),el('p',''),btn('Kembali bermain',closeModal,'main')]);
@@ -1461,7 +1561,7 @@ function updateEnemies(dt){
     if(e.wind>0){e.wind-=dt;if(e.wind<=0)enemyStrike(e,target)}
     else if(tx!==null){
       e.face+=(((want-e.face+Math.PI*3)%TAU)-Math.PI)*Math.min(1,dt*8);
-      if(td>reach*(k.ranged?1:.85)){steer(e,want,k.spd,dt,k.r*.7);moving=true}
+      if(td>reach*(k.ranged?1:.85)){steer(e,want,k.spd*(e.slow>0?.55:1),dt,k.r*.7);moving=true}
       else if(e.cool<=0&&e.strike<=0&&target!=='home'){e.wind=k.wind;e.tx=H.x;e.tz=H.z;
         if(k.ranged){}else{const d=decal('#ff3b55',.34);const fx=target==='lantern'?e.x:e.x+Math.sin(e.face)*reach*.55,fz=target==='lantern'?e.z:e.z+Math.cos(e.face)*reach*.55;
           d.position.set(fx,height(fx,fz)+.15,fz);d.scale.setScalar(reach*.72);scene.add(d);e.decal=d;e.fx=fx;e.fz=fz}}
@@ -1471,7 +1571,7 @@ function updateEnemies(dt){
     for(const o of enemies){if(o===e||o.dead)continue;const dx=e.x-o.x,dz=e.z-o.z,d=Math.hypot(dx,dz),min=(k.r+o.kind.r)*.85;if(d<min&&d>.001&&!k.boss){e.x+=dx/d*(min-d)*.5;e.z+=dz/d*(min-d)*.5}}
     const y=height(e.x,e.z);e.rig.g.position.set(e.x,y,e.z);e.rig.g.rotation.y=e.face;animCreature(e,T,moving);
     const base=e.type==='raja'?2.2:e.type==='ratu'?1.75:e.type==='kumbang'?.92:1,pop=Math.max(0,e.pop||0);e.pop=pop-dt*6;e.rig.g.scale.set(base*(1+pop*.16),base*(1-pop*.12),base*(1+pop*.16));e.rig.g.rotation.x=!e.rig.glb&&e.stagger>0?-e.stagger*1.3:0;
-    e.flash-=dt;const f=e.flash>0?1:0;e.rig.mat.emissive.setRGB(f*.42,f*.3,f*.2);
+    e.flash-=dt;const f=e.flash>0?1:0;e.slow-=dt;const cold=!f&&e.slow>0;e.rig.mat.emissive.setRGB(f*.42,f*.3+(cold?.07:0),f*.2+(cold?.2:0));
     e.bar.position.set(e.x,y+e.top,e.z);
   }
 }
@@ -1481,7 +1581,7 @@ function enemyStrike(e,target){
     for(let i=0;i<n;i++)shoot(e.x,e.z,a+(i-(n-1)/2)*.24,11,k.color,k.dmg,false,k.boss?.36:.26);SFX.bolt();return}
   shockwave(e.fx,e.fz,'#ff5d73',k.reach*.75,.25);
   if(target==='lantern'){if(R.lhp!==undefined){R.lhp-=k.boss?10:2.6;burst(0,4,0,'#ffb545',8,4);SFX.hit()}return}
-  if(dist(H.x,H.z,e.fx,e.fz)<k.reach*.75+.35)hurt(k.dmg);
+  if(dist(H.x,H.z,e.fx,e.fz)<k.reach*.75+.35)hurt(k.dmg,e);
   if(k.boss){shake=Math.max(shake,.5);SFX.boom()}
 }
 function bossSpecial(e){
@@ -1597,7 +1697,10 @@ function frame(now){
   composer.render(dt);
 }
 function begin(state){
-  audioStart();S=state;S.cls=CLASSES[S.cls]?S.cls:'ksatria';setHero(S.cls);S.side=S.side||{};S.perks=S.perks||{};S.chests=S.chests||[];
+  audioStart();S=state;S.cls=CLASSES[S.cls]?S.cls:'ksatria';S.side=S.side||{};S.perks=S.perks||{};S.chests=S.chests||[];
+  if(S.wpn===undefined||!ownsGear(WEAPONS,S.wpn))S.wpn=Object.keys(WEAPONS).filter(id=>ownsGear(WEAPONS,id)).sort((a,b)=>WEAPONS[b].atk-WEAPONS[a].atk)[0];
+  if(S.shd===undefined||!ownsGear(SHIELDS,S.shd))S.shd=Object.keys(SHIELDS).filter(id=>id&&ownsGear(SHIELDS,id)).sort((a,b)=>SHIELDS[b].guard-SHIELDS[a].guard)[0]||'';
+  S.cls=CLASSES[S.cls]?S.cls:'ksatria';refreshHero();
   if(S.side.kurir&&S.side.kurir.state===1)delete S.side.kurir;
   playing=true;titleMode=false;paused=false;H.x=0;H.z=8.5;H.hp=stat.maxHp;H.face=Math.PI;camYaw=0;pendingPerks=0;
   enemies.slice().forEach(despawn);CAMPS.forEach(c=>c.wait=0);race=null;timers.length=0;cine=0;hitStop=0;$('cine').classList.remove('on');$('hud').classList.remove('cine');
@@ -1614,7 +1717,7 @@ new ResizeObserver(resize).observe($('game'));loadPrefs();resize();
 $('load').hidden=true;$('title').hidden=false;offerContinue();
 renderer.setAnimationLoop(frame);
 flushProps();
-window.__g={switchClass,pickClass,openMap,travel,portrait,tryMove,colliders,get maxHp(){return stat.maxHp},hazards,stick,potion,bossIntro(t,x,z){H.x=x;H.z=z+9;bossSpawn(t,x,z)},perf(){renderer.info.autoReset=false;renderer.info.reset();frame(last+33);const r=renderer.info.render;const o={calls:r.calls,tris:r.triangles};renderer.info.autoReset=true;return o},spawn,step(){frame(last+1000/30)},reach(){const R0=.45,N=220,ok=(x,z)=>{if(!walkable(x,z))return false;const p={x,z};for(const c of colliders)pushOut(p,R0,c);return Math.hypot(p.x-x,p.z-z)<.05};const seen=new Set(['110,119']),q=[[110,119]];while(q.length){const[i,j]=q.pop();for(const[a,b] of[[1,0],[-1,0],[0,1],[0,-1]]){const u=i+a,v=j+b,k=u+','+v;if(u<0||v<0||u>=N||v>=N||seen.has(k)||!ok(u-110,v-110))continue;seen.add(k);q.push([u,v])}}
+window.__g={equip,gearMenu,get hero(){return hero},openChest,CHESTS,switchClass,pickClass,openMap,travel,portrait,tryMove,colliders,get maxHp(){return stat.maxHp},hazards,stick,potion,bossIntro(t,x,z){H.x=x;H.z=z+9;bossSpawn(t,x,z)},perf(){renderer.info.autoReset=false;renderer.info.reset();frame(last+33);const r=renderer.info.render;const o={calls:r.calls,tris:r.triangles};renderer.info.autoReset=true;return o},spawn,step(){frame(last+1000/30)},reach(){const R0=.45,N=220,ok=(x,z)=>{if(!walkable(x,z))return false;const p={x,z};for(const c of colliders)pushOut(p,R0,c);return Math.hypot(p.x-x,p.z-z)<.05};const seen=new Set(['110,119']),q=[[110,119]];while(q.length){const[i,j]=q.pop();for(const[a,b] of[[1,0],[-1,0],[0,1],[0,-1]]){const u=i+a,v=j+b,k=u+','+v;if(u<0||v<0||u>=N||v>=N||seen.has(k)||!ok(u-110,v-110))continue;seen.add(k);q.push([u,v])}}
 const near=(x,z,r)=>{for(let a=-r;a<=r;a++)for(let b=-r;b<=r;b++)if(Math.hypot(a,b)<=r&&seen.has((Math.round(x)+a+110)+','+(Math.round(z)+b+110)))return true;return false};
 const pts=[...CHESTS.map(c=>['peti',...c,2]),...MUSH.map(c=>['jamur',...c,1]),...ORE.map(c=>['bijih',...c,1]),...CP.map(c=>['cincin',...c,2]),...braziers.map(b=>['obor',b.x,b.z,2]),['patung',62,6,3],['akar',-72,8,3],['batu',62,-14,3],['ratu',0,-78,3],['raja',0,72,3],['dimas',-30,-74,3],['kemah',6,-48,4],...CAMPS.map(c=>[c.type,c.x,c.z,4])];
 return pts.filter(p=>!near(p[1],p[2],p[3])).map(p=>p.slice(0,3))},sim(sec){for(let i=0;i<sec*30;i++){const dt=1/30;T+=dt;curDt=dt;if(cine>0){cine-=dt;if(cine<=0){$('cine').classList.remove('on');$('hud').classList.remove('cine')}}if(playing&&!paused){updateHero(dt);updateEnemies(dt);updateFx(dt);updateItems(dt);updateStory(dt);updateTimers(dt);updateRace(dt);updateCamps(dt);findNear();if(pendingPerks>0&&H.hp>0)choosePerk()}}},pauseRender(v){renderer.setAnimationLoop(v?null:frame)},get paused(){return paused},get race(){return race},get pots(){return S.pots},get S(){return S},H,enemies,items,get boss(){return bossNow},get R(){return R},begin:()=>begin(fresh()),talkDone(){const b=$('talk').querySelector('.main');if(!$('talk').hidden&&b){b.click();return true}return false},
@@ -1627,16 +1730,10 @@ const faces={};
 function portrait(name){
   const key=Object.keys(FACE).find(k=>name.startsWith(k.split(' ').pop())||name.startsWith(k));if(!key||!FACE[key])return null;
   if(key in faces)return faces[key];
-  const N=192,rt=new THREE.WebGLRenderTarget(N,N,{samples:4}),sc=new THREE.Scene(),cam=new THREE.PerspectiveCamera(26,1,.1,30);
-  const rig=character(...FACE[key]);rig.g.scale.setScalar(1);rig.g.children.forEach(o=>{if(o.geometry===blobGeo)o.visible=false});rig.mixer.update(.2);sc.add(rig.g);rig.g.rotation.y=.32;
-  sc.add(new THREE.HemisphereLight(0xfff1dc,0x2a2f55,.95));const d=new THREE.DirectionalLight(0xffdfae,.9);d.position.set(2,3,4);sc.add(d);
+  const rig=character(...FACE[key]);rig.g.scale.setScalar(1);rig.g.children.forEach(o=>{if(o.geometry===blobGeo)o.visible=false});rig.mixer.update(.2);rig.g.rotation.y=.32;
   rig.g.updateMatrixWorld(true);const head=rig.bone(/^head$/i),p=new V3(0,1.3,0);if(head)head.getWorldPosition(p);
-  cam.position.set(0,p.y+.42,3.5);cam.lookAt(0,p.y+.36,0);
-  const prev=renderer.getRenderTarget(),clear=renderer.getClearAlpha();renderer.setClearAlpha(0);renderer.setRenderTarget(rt);renderer.clear();renderer.render(sc,cam);
-  const px=new Uint8Array(N*N*4);renderer.readRenderTargetPixels(rt,0,0,N,N,px);renderer.setRenderTarget(prev);renderer.setClearAlpha(clear);rt.dispose();
-  const c=document.createElement('canvas');c.width=c.height=N;const x=c.getContext('2d'),img=x.createImageData(N,N);
-  for(let j=0;j<N;j++)for(let i=0;i<N;i++){const s=((N-1-j)*N+i)*4,o=(j*N+i)*4,a=px[s+3];for(let k=0;k<3;k++)img.data[o+k]=a?255*Math.pow(Math.min(1,px[s+k]/a),1/2.1):0;img.data[o+3]=a}
-  x.putImageData(img,0,0);return faces[key]=c.toDataURL();
+  const cam=new THREE.PerspectiveCamera(26,1,.1,30);cam.position.set(0,p.y+.42,3.5);cam.lookAt(0,p.y+.36,0);
+  return faces[key]=renderShot(rig.g,192,192,cam);
 }
 
 /* ---------- spanduk misi selesai ---------- */
