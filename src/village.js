@@ -1,8 +1,8 @@
 /* ---------- bangun kembali desa ---------- */
 const PROJECTS=[
   {id:'menara',name:'Menara Jaga',desc:'Serang +8%.',cost:150,x:15,z:-6},
-  {id:'lumbung',name:'Lumbung Desa',desc:'Darah maksimum +10%.',cost:250,x:-16,z:-6},
-  {id:'tabib',name:'Balai Tabib',desc:'Pulang ke desa, ramuan diisi sampai 3.',cost:300,x:6,z:-14},
+  {id:'lumbung',name:'Lumbung Desa',desc:'Darah maksimum +10%.',cost:250,x:-16,z:-8.4},
+  {id:'tabib',name:'Balai Tabib',desc:'Pulang ke desa, ramuan diisi sampai 3.',cost:300,x:7,z:-14},
   {id:'tugu',name:'Tugu Lentera',desc:'Koin dari musuh +20%.',cost:450,x:-7,z:-14}
 ];
 const built=id=>S.built.includes(id);
