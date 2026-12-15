@@ -175,8 +175,8 @@ function addCombo(e){
 function killEnemy(e){
   e.dead=.001;e.bar.visible=false;if(e.decal){scene.remove(e.decal);e.decal=null}
   burst(e.x,height(e.x,e.z)+1,e.z,e.kind.color,e.kind.boss?70:20,e.kind.boss?10:5);
-  const loot=Math.round(e.kind.gold*(built('tugu')?1.2:1)*(1+.4*boon('harta')));S.gold+=loot;floatText(e.x,height(e.x,e.z)+1.2,e.z,'+'+loot+' koin','#ffd35a');addCombo(e);gainXp(Math.round(e.kind.xp*(1+Math.min(.3,(combo-1)*.03))*(nightK>.6?1.15:1)));
-  if(Math.random()<.07){S.pots++;floatText(e.x,height(e.x,e.z)+2,e.z,'+1 ramuan','#52e3c6')}
+  const loot=e.arena?0:Math.round(e.kind.gold*(built('tugu')?1.2:1)*(1+.4*boon('harta')));S.gold+=loot;if(loot)floatText(e.x,height(e.x,e.z)+1.2,e.z,'+'+loot+' koin','#ffd35a');addCombo(e);gainXp(e.arena?0:Math.round(e.kind.xp*(1+Math.min(.3,(combo-1)*.03))*(nightK>.6?1.15:1)));
+  if(!e.arena&&Math.random()<.07){S.pots++;floatText(e.x,height(e.x,e.z)+2,e.z,'+1 ramuan','#52e3c6')}
   if(e.kind.boss){bossNow=null;SFX.boom();shake=1;shockwave(e.x,e.z,e.kind.color,14,1);
     hitStop=.9;fovKick=2.2;/* gerak lambat singkat dan hujan koin */
     for(let i=0;i<5;i++)later(.15+i*.22,()=>{burst(e.x+rr(-2,2),height(e.x,e.z)+3,e.z+rr(-2,2),'#ffd35a',26,9);if(i%2===0)SFX.pick&&SFX.pick()})}
@@ -196,6 +196,7 @@ const AURAS={
   embun:{name:'Embun Pagi',c:'#7fdcff',open:()=>sideDone()>=3,hint:'Selesaikan 3 misi sampingan'},
   bintang:{name:'Debu Bintang',c:'#c46bff',open:()=>(S.deep||0)>=5,hint:'Capai lantai 5 ruang bawah tanah'},
   pelangi:{name:'Napas Pelangi',c:'#9dff8a',open:()=>(S.bestCombo||0)>=15,hint:'Capai combo x15'},
+  arena:{name:'Cahaya Arena',c:'#ff4d6d',open:()=>Object.values(S.arena||{}).some(t=>t>=3),hint:'Menangkan Arena bos tingkat III'},
   bara:{name:'Bara Fajar',c:'#ff7a2a',open:()=>S.main>=11,hint:'Selesaikan Bab 2'}
 };
 const auraGlow=glow('#ffd35a',3.2,scene,.0);auraGlow.visible=false;
@@ -216,6 +217,7 @@ const BADGES=[
   ['sisi','Teman Warga','Selesaikan semua misi sampingan',()=>sideDone()>=Object.keys(SIDE).length],
   ['malam','Anak Malam','Kalahkan 25 musuh saat malam',()=>S.nightKills>=25,()=>S.nightKills+'/25'],
   ['empat','Empat Jalan','Mainkan keempat kelas',()=>Object.keys(S.used).length>=4,()=>Object.keys(S.used).length+'/4'],
+  ['arena','Juara Arena','Menangkan Arena bos tingkat III',()=>Object.values(S.arena||{}).some(t=>t>=3)],
   ['lvl','Matang','Capai level 15',()=>S.lvl>=15,()=>S.lvl+'/15']
 ];
 const RANKS=[[0,'Pemula'],[3,'Penjelajah'],[6,'Penjaga'],[9,'Legenda']];
@@ -230,6 +232,33 @@ function badgesView(){
   modal('Lencana',[el('p','Peringkat: '+rankName()+'  ('+badgeCount()+'/'+BADGES.length+' lencana)'),Object.assign(el('div',undefined,'list'),{}),btn('Kembali',settings,'main')]);
   const l=$('modal').querySelector('.list');
   for(const b of BADGES){const ok=!!S.badges[b[0]],row=el('div',undefined,'choice');row.append(el('span',(ok?'● ':'○ ')+b[1]),el('small',b[2]+(ok?'':(b[4]?'  ('+b[4]()+')':''))));row.style.opacity=ok?1:.6;l.append(row)}
+}
+/* ---------- arena bos: lawan ulang bos yang sudah dikalahkan ---------- */
+const ARENA_TIERS=[['Tingkat I',1.5,1.1],['Tingkat II',2.2,1.25],['Tingkat III',3,1.45]];
+const ARENA_BOSSES=[['akar',()=>S.main>1],['batu',()=>S.main>2],['ratu',()=>S.main>3],['raja',()=>S.main>5],['lahar',()=>S.main>8],['panglima',()=>S.main>9],['ratuabu',()=>S.main>10]];
+function arenaView(){
+  const open=ARENA_BOSSES.filter(b=>b[1]()),out=dist(H.x,H.z,0,0)>=26&&!Dun&&!bossNow&&!R.wave&&!race;
+  modal('Arena bos',[el('p',open.length?'Lawan ulang bos yang sudah kamu kalahkan dengan darah dan serangan lebih besar. Tidak ada koin yang hilang kalau tumbang, tetapi hadiahnya lebih kecil dari pertarungan cerita.':'Kalahkan bos pertama dulu untuk membuka arena.','hint'),
+    el('p',out?'Pilih bos:':'Pergi ke luar desa dalam keadaan aman untuk memulai.','hint'),Object.assign(el('div',undefined,'list'),{}),btn('Kembali',settings,'main')]);
+  const l=$('modal').querySelector('.list');
+  for(const[id] of open){const b=btn('',()=>arenaTier(id),'choice');b.append(el('span',KIND[id].name),el('small',(S.arena[id]?'Terbaik: Tingkat '+'I'.repeat(S.arena[id]):'Belum pernah ditantang')));b.disabled=!out;l.append(b)}
+}
+function arenaTier(id){
+  modal(KIND[id].name,[Object.assign(el('div',undefined,'list'),{}),btn('Kembali',arenaView,'main')]);
+  const l=$('modal').querySelector('.list');
+  ARENA_TIERS.forEach((t,i)=>{const b=btn('',()=>arenaStart(id,i+1),'choice');b.append(el('span',t[0]),el('small','Darah x'+t[1]+', luka x'+t[2]+(S.arena[id]>=i+1?'  (selesai)':'')));l.append(b)})
+}
+function arenaStart(id,tier){
+  closeModal();const t=ARENA_TIERS[tier-1];let x=0,z=0,ok=false;
+  for(let i=0;i<12&&!ok;i++){const a=H.face+i*.52*(i%2?1:-1),r=15;x=H.x+Math.sin(a)*r;z=H.z+Math.cos(a)*r;ok=walkable(x,z)&&dist(x,z,0,0)>24}
+  if(!ok){x=H.x;z=H.z-12}
+  const e=bossSpawn(id,x,z);e.arena=tier;e.dmgMul=t[2];e.hp=e.max=e.max*t[1];
+}
+function arenaWin(e){
+  const id=e.type,tier=e.arena,k=e.kind,first=!(S.arena[id]>=tier),gold=Math.round(k.gold*(.4+.3*tier)*(first?2:1)),xp=Math.round(k.xp*.12*tier*(first?2:1));
+  S.arena[id]=Math.max(S.arena[id]||0,tier);S.gold+=gold;gainXp(xp);if(first&&tier>=2)S.pots++;
+  later(1.4,()=>{banner('Arena selesai',k.name+', Tingkat '+'I'.repeat(tier),'+'+gold+' koin   +'+xp+' XP'+(first&&tier>=2?'   +1 ramuan':''));persist()});
+  clearEnemies('boss');hazards.forEach(h=>h.dmg=0);
 }
 const TALENTS={
   ksatria:[['sapu','Tebasan Menyapu','Jangkauan pedang +0,4 m'],['teguh','Tameng Teguh','Luka diterima -6%']],
@@ -253,8 +282,8 @@ function hurt(dmg,from){
   floatText(H.x,height(H.x,H.z)+2.2,H.z,'-'+d,'#ff5d73');$('hurt').style.opacity=.7;setTimeout(()=>$('hurt').style.opacity=0,140);
   if(H.hp<=0)die();
 }
-function die(){S.deaths=(S.deaths||0)+1;
-  H.hp=0;const lost=Run&&Run.daily?0:Math.floor(S.gold*.1);S.gold-=lost;persist();
+function die(){const arena=bossNow&&bossNow.arena;if(!arena)S.deaths=(S.deaths||0)+1;
+  H.hp=0;const lost=arena||(Run&&Run.daily)?0:Math.floor(S.gold*.1);S.gold-=lost;persist();
   modal('Kamu tumbang',[el('p','Lentera kecilmu membawamu pulang ke desa. '+(lost?'Kamu kehilangan '+lost+' koin.':'Koinmu aman.')),btn('Bangkit lagi',()=>{closeModal();if(Dun)dunClear();else failStage();H.x=0;H.z=7;H.hp=stat.maxHp;H.inv=2;enemies.slice().forEach(despawn);shots.forEach(s=>s.life=0);hazards.forEach(h=>h.t=99);h_dmgoff();persist()},'main')]);
 }
 function h_dmgoff(){hazards.forEach(h=>h.dmg=0)}
@@ -350,6 +379,7 @@ function bossSpawn(type,x,z){const e=spawn(type,x,z,{tag:'boss',aggro:22});bossN
   e.face=Math.atan2(H.x-x,H.z-z);e.rig.g.rotation.y=e.face;const c=$('cine');c.querySelector('b').textContent=KIND[type].name;c.querySelector('span').textContent=EPITHET[type];c.classList.add('on');$('hud').classList.add('cine');shockwave(x,z,KIND[type].color,10,.9);return e}
 function failStage(){bossNow=null;const t=S.main;setupStage();if(t===3)toast('Dimas menunggu di salju. Coba lagi.')}
 function onKill(e){
+  if(e.arena){arenaWin(e);return}
   abuKill(e);
   if(e.tag==='boss'&&!R.won){
     const stage={akar:1,batu:2,ratu:3,raja:5}[e.type]||e.kind.stage;
@@ -522,7 +552,7 @@ function settings(){
     btn('Jarak pandang: '+camCfg().n,()=>{camMode=camMode==='luas'?'sedang':camMode==='sedang'?'dekat':'luas';camDist=1;savePrefs();settings()}),
     btn('Penghitung FPS: '+(showFps?'tampil':'sembunyi'),()=>{showFps=!showFps;savePrefs();settings()}),
     btn('Kesulitan: '+diff().name,()=>{const k=Object.keys(DIFF);S.diff=k[(k.indexOf(S.diff||'normal')+1)%3];for(const e of enemies){const r=e.hp/e.max;e.max=e.kind.hp*diff().hp;e.hp=e.max*r}persist();settings()}),
-    btn('Bakat pahlawan',talentsView),btn('Penampilan',appearanceView),btn('Lencana',badgesView),
+    btn('Bakat pahlawan',talentsView),btn('Penampilan',appearanceView),btn('Lencana',badgesView),btn('Arena bos',arenaView),
     ...(canInstall()?[btn('Pasang di layar utama',installApp)]:[]),
     btn('Kembali ke desa',()=>{closeModal();dunClear();if(race)race=null;H.x=0;H.z=7;toast('Kembali ke Desa Lentera')}));
 }
@@ -683,10 +713,10 @@ function updateEnemies(dt){
 function enemyStrike(e,target){
   const k=e.kind;e.strike=.25;e.cool=k.boss?1.15:rr(1,1.9);if(e.decal){scene.remove(e.decal);e.decal=null}
   if(k.ranged){const a=Math.atan2((target==='lantern'?0:H.x)-e.x,(target==='lantern'?0:H.z)-e.z),n=k.boss?5:1;
-    for(let i=0;i<n;i++)shoot(e.x,e.z,a+(i-(n-1)/2)*.24,11,k.color,k.dmg,false,k.boss?.36:.26);SFX.bolt();return}
+    for(let i=0;i<n;i++)shoot(e.x,e.z,a+(i-(n-1)/2)*.24,11,k.color,k.dmg*(e.dmgMul||1),false,k.boss?.36:.26);SFX.bolt();return}
   shockwave(e.fx,e.fz,'#ff5d73',k.reach*.75,.25);
   if(target==='lantern'){if(R.lhp!==undefined){R.lhp-=k.boss?10:2.6;burst(0,4,0,'#ffb545',8,4);SFX.hit()}return}
-  if(dist(H.x,H.z,e.fx,e.fz)<k.reach*.75+.35)hurt(k.dmg,e);
+  if(dist(H.x,H.z,e.fx,e.fz)<k.reach*.75+.35)hurt(k.dmg*(e.dmgMul||1),e);
   if(k.boss){shake=Math.max(shake,.5);SFX.boom()}
 }
 function bossSpecial(e){
@@ -808,7 +838,7 @@ function frame(now){
   composer.render(dt);
 }
 function begin(state){
-  audioStart();S=state;S.cls=CLASSES[S.cls]?S.cls:'ksatria';S.side=S.side||{};S.perks=S.perks||{};S.chests=S.chests||[];S.built=S.built||[];S.pets=S.pets||[];S.deep=S.deep||0;S.badges=S.badges||{};S.kills=S.kills||0;S.nightKills=S.nightKills||0;S.used=S.used||{};S.pet=S.pet||'';dunClear();
+  audioStart();S=state;S.cls=CLASSES[S.cls]?S.cls:'ksatria';S.side=S.side||{};S.perks=S.perks||{};S.chests=S.chests||[];S.built=S.built||[];S.pets=S.pets||[];S.deep=S.deep||0;S.badges=S.badges||{};S.arena=S.arena||{};S.kills=S.kills||0;S.nightKills=S.nightKills||0;S.used=S.used||{};S.pet=S.pet||'';dunClear();
   if(S.wpn===undefined||!ownsGear(WEAPONS,S.wpn))S.wpn=Object.keys(WEAPONS).filter(id=>ownsGear(WEAPONS,id)).sort((a,b)=>WEAPONS[b].atk-WEAPONS[a].atk)[0];
   if(S.shd===undefined||!ownsGear(SHIELDS,S.shd))S.shd=Object.keys(SHIELDS).filter(id=>id&&ownsGear(SHIELDS,id)).sort((a,b)=>SHIELDS[b].guard-SHIELDS[a].guard)[0]||'';
   S.cls=CLASSES[S.cls]?S.cls:'ksatria';refreshHero();
@@ -829,7 +859,7 @@ new ResizeObserver(resize).observe($('game'));loadPrefs();resize();
 $('load').hidden=true;$('title').hidden=false;offerContinue();
 renderer.setAnimationLoop(frame);
 flushProps();
-window.__g={get rainG(){return rainHi?+rainHi.gain.value.toFixed(4):-1},get AC(){return AC},get mood(){return mood},get sun(){return sun},setT(v){T=v},get wx(){return wx},get nightK(){return nightK},dunEnter,dunLeave,get Dun(){return Dun},GATE,PROJECTS,buildProject,choosePet,get pet(){return pet},petMenu,gateMenu,projectMenu,equip,gearMenu,get hero(){return hero},openChest,CHESTS,switchClass,pickClass,openMap,travel,portrait,tryMove,colliders,get maxHp(){return stat.maxHp},hazards,stick,potion,bossIntro(t,x,z){H.x=x;H.z=z+9;bossSpawn(t,x,z)},perf(){renderer.info.autoReset=false;renderer.info.reset();frame(last+33);const r=renderer.info.render;const o={calls:r.calls,tris:r.triangles};renderer.info.autoReset=true;return o},spawn,step(){frame(last+1000/30)},reach(){const R0=.45,N=220,ok=(x,z)=>{if(!walkable(x,z))return false;const p={x,z};for(const c of colliders)pushOut(p,R0,c);return Math.hypot(p.x-x,p.z-z)<.05};const seen=new Set(['110,119']),q=[[110,119]];while(q.length){const[i,j]=q.pop();for(const[a,b] of[[1,0],[-1,0],[0,1],[0,-1]]){const u=i+a,v=j+b,k=u+','+v;if(u<0||v<0||u>=N||v>=N||seen.has(k)||!ok(u-110,v-110))continue;seen.add(k);q.push([u,v])}}
+window.__g={arenaStart,get rainG(){return rainHi?+rainHi.gain.value.toFixed(4):-1},get AC(){return AC},get mood(){return mood},get sun(){return sun},setT(v){T=v},get wx(){return wx},get nightK(){return nightK},dunEnter,dunLeave,get Dun(){return Dun},GATE,PROJECTS,buildProject,choosePet,get pet(){return pet},petMenu,gateMenu,projectMenu,equip,gearMenu,get hero(){return hero},openChest,CHESTS,switchClass,pickClass,openMap,travel,portrait,tryMove,colliders,get maxHp(){return stat.maxHp},hazards,stick,potion,bossIntro(t,x,z){H.x=x;H.z=z+9;bossSpawn(t,x,z)},perf(){renderer.info.autoReset=false;renderer.info.reset();frame(last+33);const r=renderer.info.render;const o={calls:r.calls,tris:r.triangles};renderer.info.autoReset=true;return o},spawn,step(){frame(last+1000/30)},reach(){const R0=.45,N=220,ok=(x,z)=>{if(!walkable(x,z))return false;const p={x,z};for(const c of colliders)pushOut(p,R0,c);return Math.hypot(p.x-x,p.z-z)<.05};const seen=new Set(['110,119']),q=[[110,119]];while(q.length){const[i,j]=q.pop();for(const[a,b] of[[1,0],[-1,0],[0,1],[0,-1]]){const u=i+a,v=j+b,k=u+','+v;if(u<0||v<0||u>=N||v>=N||seen.has(k)||!ok(u-110,v-110))continue;seen.add(k);q.push([u,v])}}
 const near=(x,z,r)=>{for(let a=-r;a<=r;a++)for(let b=-r;b<=r;b++)if(Math.hypot(a,b)<=r&&seen.has((Math.round(x)+a+110)+','+(Math.round(z)+b+110)))return true;return false};
 const pts=[...CHESTS.map(c=>['peti',...c,2]),...MUSH.map(c=>['jamur',...c,1]),...ORE.map(c=>['bijih',...c,1]),...CP.map(c=>['cincin',...c,2]),...braziers.map(b=>['obor',b.x,b.z,2]),['patung',62,6,3],['akar',-72,8,3],['batu',62,-14,3],['ratu',0,-78,3],['raja',0,72,3],['dimas',-30,-74,3],['kemah',6,-48,4],...CAMPS.map(c=>[c.type,c.x,c.z,4])];
 return pts.filter(p=>!near(p[1],p[2],p[3])).map(p=>p.slice(0,3))},sim(sec){for(let i=0;i<sec*30;i++){const dt=1/30;T+=dt;curDt=dt;if(cine>0){cine-=dt;if(cine<=0){$('cine').classList.remove('on');$('hud').classList.remove('cine')}}if(playing&&!paused){updateHero(dt);updateEnemies(dt);updateFx(dt);updateItems(dt);updateStory(dt);updateTimers(dt);updatePet(dt);updateDungeon(dt);updateRace(dt);updateCamps(dt);findNear();if(pendingPerks>0&&H.hp>0)choosePerk()}}},pauseRender(v){renderer.setAnimationLoop(v?null:frame)},get paused(){return paused},get race(){return race},get pots(){return S.pots},get S(){return S},H,enemies,items,get boss(){return bossNow},get R(){return R},begin:()=>begin(fresh()),talkDone(){const b=$('talk').querySelector('.main');if(!$('talk').hidden&&b){b.click();return true}return false},
