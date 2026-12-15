@@ -166,6 +166,7 @@ function damageEnemy(e,amount,kx=0,kz=0){
 }
 let combo=0,comboT=0;
 function addCombo(e){
+  S.kills=(S.kills||0)+1;if(nightK>.6)S.nightKills=(S.nightKills||0)+1;
   
   if(e.tag==='dun'&&false)return;combo++;comboT=5;const n=combo;if(n>(S.bestCombo||0)){S.bestCombo=n;if(n===15&&!S.aura)toast('Aura Pelangi terbuka di menu Pengaturan > Penampilan',3600)}
   if(n>=3)floatText(H.x,height(H.x,H.z)+2.9,H.z,'Combo x'+n,n>=10?'#ffbf47':'#ffffff');
@@ -204,6 +205,32 @@ function appearanceView(){
   for(const id in AURAS){const a=AURAS[id],ok=a.open(),b=btn('',()=>{if(!ok)return;S.aura=id;paintGear();persist();appearanceView()},'choice');
     b.append(el('span',a.name+(S.aura===id||(!S.aura&&!id)?'  (dipakai)':'')),el('small',ok?(a.c?'Terbuka':'Tampilan bawaan'):'Terkunci: '+a.hint));b.disabled=!ok;b.style.opacity=ok?1:.55;l.append(b)}
 }
+const BADGES=[
+  ['pertama','Langkah Pertama','Kalahkan satu musuh',()=>S.kills>=1],
+  ['pemburu','Pemburu Gigih','Kalahkan 150 musuh',()=>S.kills>=150,()=>S.kills+'/150'],
+  ['bab1','Penjaga Lentera','Selesaikan Bab 1',()=>S.main>=6],
+  ['bab2','Penakluk Abu','Selesaikan Bab 2',()=>S.main>=11],
+  ['tegar','Tak Pernah Tumbang','Selesaikan Bab 1 tanpa tumbang sekali pun',()=>S.main>=6&&!S.deaths],
+  ['combo','Tangan Berapi','Capai combo x20',()=>(S.bestCombo||0)>=20,()=>(S.bestCombo||0)+'/20'],
+  ['dalam','Penyelam Gelap','Capai lantai 10 ruang bawah tanah',()=>(S.deep||0)>=10,()=>(S.deep||0)+'/10'],
+  ['sisi','Teman Warga','Selesaikan semua misi sampingan',()=>sideDone()>=Object.keys(SIDE).length],
+  ['malam','Anak Malam','Kalahkan 25 musuh saat malam',()=>S.nightKills>=25,()=>S.nightKills+'/25'],
+  ['empat','Empat Jalan','Mainkan keempat kelas',()=>Object.keys(S.used).length>=4,()=>Object.keys(S.used).length+'/4'],
+  ['lvl','Matang','Capai level 15',()=>S.lvl>=15,()=>S.lvl+'/15']
+];
+const RANKS=[[0,'Pemula'],[3,'Penjelajah'],[6,'Penjaga'],[9,'Legenda']];
+const badgeCount=()=>BADGES.filter(b=>S.badges[b[0]]).length;
+const rankName=()=>RANKS.filter(r=>badgeCount()>=r[0]).pop()[1];
+let badgeT=0;
+function checkBadges(dt){
+  badgeT-=dt;if(badgeT>0||!playing||S.done===undefined)return;badgeT=1.5;S.used[S.cls]=1;
+  for(const b of BADGES)if(!S.badges[b[0]]&&b[3]()){S.badges[b[0]]=1;S.gold+=60;toast('Lencana: '+b[1]+'  (+60 koin)',3800);SFX.quest&&SFX.quest();persist()}
+}
+function badgesView(){
+  modal('Lencana',[el('p','Peringkat: '+rankName()+'  ('+badgeCount()+'/'+BADGES.length+' lencana)'),Object.assign(el('div',undefined,'list'),{}),btn('Kembali',settings,'main')]);
+  const l=$('modal').querySelector('.list');
+  for(const b of BADGES){const ok=!!S.badges[b[0]],row=el('div',undefined,'choice');row.append(el('span',(ok?'● ':'○ ')+b[1]),el('small',b[2]+(ok?'':(b[4]?'  ('+b[4]()+')':''))));row.style.opacity=ok?1:.6;l.append(row)}
+}
 const TALENTS={
   ksatria:[['sapu','Tebasan Menyapu','Jangkauan pedang +0,4 m'],['teguh','Tameng Teguh','Luka diterima -6%']],
   barbar:[['amuk','Amukan','Serang +8% saat darah di bawah separuh'],['bumi','Hentakan Dahsyat','Hentakan Bumi +25% lebih kuat'],['teguh','Kulit Batu','Luka diterima -6%']],
@@ -226,7 +253,7 @@ function hurt(dmg,from){
   floatText(H.x,height(H.x,H.z)+2.2,H.z,'-'+d,'#ff5d73');$('hurt').style.opacity=.7;setTimeout(()=>$('hurt').style.opacity=0,140);
   if(H.hp<=0)die();
 }
-function die(){
+function die(){S.deaths=(S.deaths||0)+1;
   H.hp=0;const lost=Run&&Run.daily?0:Math.floor(S.gold*.1);S.gold-=lost;persist();
   modal('Kamu tumbang',[el('p','Lentera kecilmu membawamu pulang ke desa. '+(lost?'Kamu kehilangan '+lost+' koin.':'Koinmu aman.')),btn('Bangkit lagi',()=>{closeModal();if(Dun)dunClear();else failStage();H.x=0;H.z=7;H.hp=stat.maxHp;H.inv=2;enemies.slice().forEach(despawn);shots.forEach(s=>s.life=0);hazards.forEach(h=>h.t=99);h_dmgoff();persist()},'main')]);
 }
@@ -494,7 +521,7 @@ function settings(){
     btn('Grafis: '+QNAME[quality],()=>{setQuality(QKEYS[(QKEYS.indexOf(quality)+1)%4]);settings()}),
     btn('Penghitung FPS: '+(showFps?'tampil':'sembunyi'),()=>{showFps=!showFps;savePrefs();settings()}),
     btn('Kesulitan: '+diff().name,()=>{const k=Object.keys(DIFF);S.diff=k[(k.indexOf(S.diff||'normal')+1)%3];for(const e of enemies){const r=e.hp/e.max;e.max=e.kind.hp*diff().hp;e.hp=e.max*r}persist();settings()}),
-    btn('Bakat pahlawan',talentsView),btn('Penampilan',appearanceView),
+    btn('Bakat pahlawan',talentsView),btn('Penampilan',appearanceView),btn('Lencana',badgesView),
     ...(canInstall()?[btn('Pasang di layar utama',installApp)]:[]),
     btn('Kembali ke desa',()=>{closeModal();dunClear();if(race)race=null;H.x=0;H.z=7;toast('Kembali ke Desa Lentera')}));
 }
@@ -583,6 +610,7 @@ function updateSky(dt){
     rainGeo.attributes.position.needsUpdate=true}
 }
 function updateRange(dt){
+  checkBadges(dt);
   {const a=AURAS[S.aura];if(a&&a.c&&playing&&H.hp>0&&a.open()){if(auraGlow.userData.c!==a.c){auraGlow.userData.c=a.c;auraGlow.material.color.set(a.c)}auraGlow.visible=true;auraGlow.material.opacity=.4+Math.sin(T*3)*.08;auraGlow.position.set(H.x,height(H.x,H.z)+.9,H.z);
     if(Math.random()<dt*7)burst(H.x+rr(-.6,.6),height(H.x,H.z)+.15,H.z+rr(-.6,.6),a.c,1,1.6)}else auraGlow.visible=false}
   if(comboT>0){comboT-=dt;if(comboT<=0)combo=0}
@@ -777,7 +805,7 @@ function frame(now){
   composer.render(dt);
 }
 function begin(state){
-  audioStart();S=state;S.cls=CLASSES[S.cls]?S.cls:'ksatria';S.side=S.side||{};S.perks=S.perks||{};S.chests=S.chests||[];S.built=S.built||[];S.pets=S.pets||[];S.deep=S.deep||0;S.pet=S.pet||'';dunClear();
+  audioStart();S=state;S.cls=CLASSES[S.cls]?S.cls:'ksatria';S.side=S.side||{};S.perks=S.perks||{};S.chests=S.chests||[];S.built=S.built||[];S.pets=S.pets||[];S.deep=S.deep||0;S.badges=S.badges||{};S.kills=S.kills||0;S.nightKills=S.nightKills||0;S.used=S.used||{};S.pet=S.pet||'';dunClear();
   if(S.wpn===undefined||!ownsGear(WEAPONS,S.wpn))S.wpn=Object.keys(WEAPONS).filter(id=>ownsGear(WEAPONS,id)).sort((a,b)=>WEAPONS[b].atk-WEAPONS[a].atk)[0];
   if(S.shd===undefined||!ownsGear(SHIELDS,S.shd))S.shd=Object.keys(SHIELDS).filter(id=>id&&ownsGear(SHIELDS,id)).sort((a,b)=>SHIELDS[b].guard-SHIELDS[a].guard)[0]||'';
   S.cls=CLASSES[S.cls]?S.cls:'ksatria';refreshHero();
@@ -798,7 +826,7 @@ new ResizeObserver(resize).observe($('game'));loadPrefs();resize();
 $('load').hidden=true;$('title').hidden=false;offerContinue();
 renderer.setAnimationLoop(frame);
 flushProps();
-window.__g={get mood(){return mood},get sun(){return sun},setT(v){T=v},get wx(){return wx},get nightK(){return nightK},dunEnter,dunLeave,get Dun(){return Dun},GATE,PROJECTS,buildProject,choosePet,get pet(){return pet},petMenu,gateMenu,projectMenu,equip,gearMenu,get hero(){return hero},openChest,CHESTS,switchClass,pickClass,openMap,travel,portrait,tryMove,colliders,get maxHp(){return stat.maxHp},hazards,stick,potion,bossIntro(t,x,z){H.x=x;H.z=z+9;bossSpawn(t,x,z)},perf(){renderer.info.autoReset=false;renderer.info.reset();frame(last+33);const r=renderer.info.render;const o={calls:r.calls,tris:r.triangles};renderer.info.autoReset=true;return o},spawn,step(){frame(last+1000/30)},reach(){const R0=.45,N=220,ok=(x,z)=>{if(!walkable(x,z))return false;const p={x,z};for(const c of colliders)pushOut(p,R0,c);return Math.hypot(p.x-x,p.z-z)<.05};const seen=new Set(['110,119']),q=[[110,119]];while(q.length){const[i,j]=q.pop();for(const[a,b] of[[1,0],[-1,0],[0,1],[0,-1]]){const u=i+a,v=j+b,k=u+','+v;if(u<0||v<0||u>=N||v>=N||seen.has(k)||!ok(u-110,v-110))continue;seen.add(k);q.push([u,v])}}
+window.__g={get rainG(){return rainHi?+rainHi.gain.value.toFixed(4):-1},get AC(){return AC},get mood(){return mood},get sun(){return sun},setT(v){T=v},get wx(){return wx},get nightK(){return nightK},dunEnter,dunLeave,get Dun(){return Dun},GATE,PROJECTS,buildProject,choosePet,get pet(){return pet},petMenu,gateMenu,projectMenu,equip,gearMenu,get hero(){return hero},openChest,CHESTS,switchClass,pickClass,openMap,travel,portrait,tryMove,colliders,get maxHp(){return stat.maxHp},hazards,stick,potion,bossIntro(t,x,z){H.x=x;H.z=z+9;bossSpawn(t,x,z)},perf(){renderer.info.autoReset=false;renderer.info.reset();frame(last+33);const r=renderer.info.render;const o={calls:r.calls,tris:r.triangles};renderer.info.autoReset=true;return o},spawn,step(){frame(last+1000/30)},reach(){const R0=.45,N=220,ok=(x,z)=>{if(!walkable(x,z))return false;const p={x,z};for(const c of colliders)pushOut(p,R0,c);return Math.hypot(p.x-x,p.z-z)<.05};const seen=new Set(['110,119']),q=[[110,119]];while(q.length){const[i,j]=q.pop();for(const[a,b] of[[1,0],[-1,0],[0,1],[0,-1]]){const u=i+a,v=j+b,k=u+','+v;if(u<0||v<0||u>=N||v>=N||seen.has(k)||!ok(u-110,v-110))continue;seen.add(k);q.push([u,v])}}
 const near=(x,z,r)=>{for(let a=-r;a<=r;a++)for(let b=-r;b<=r;b++)if(Math.hypot(a,b)<=r&&seen.has((Math.round(x)+a+110)+','+(Math.round(z)+b+110)))return true;return false};
 const pts=[...CHESTS.map(c=>['peti',...c,2]),...MUSH.map(c=>['jamur',...c,1]),...ORE.map(c=>['bijih',...c,1]),...CP.map(c=>['cincin',...c,2]),...braziers.map(b=>['obor',b.x,b.z,2]),['patung',62,6,3],['akar',-72,8,3],['batu',62,-14,3],['ratu',0,-78,3],['raja',0,72,3],['dimas',-30,-74,3],['kemah',6,-48,4],...CAMPS.map(c=>[c.type,c.x,c.z,4])];
 return pts.filter(p=>!near(p[1],p[2],p[3])).map(p=>p.slice(0,3))},sim(sec){for(let i=0;i<sec*30;i++){const dt=1/30;T+=dt;curDt=dt;if(cine>0){cine-=dt;if(cine<=0){$('cine').classList.remove('on');$('hud').classList.remove('cine')}}if(playing&&!paused){updateHero(dt);updateEnemies(dt);updateFx(dt);updateItems(dt);updateStory(dt);updateTimers(dt);updatePet(dt);updateDungeon(dt);updateRace(dt);updateCamps(dt);findNear();if(pendingPerks>0&&H.hp>0)choosePerk()}}},pauseRender(v){renderer.setAnimationLoop(v?null:frame)},get paused(){return paused},get race(){return race},get pots(){return S.pots},get S(){return S},H,enemies,items,get boss(){return bossNow},get R(){return R},begin:()=>begin(fresh()),talkDone(){const b=$('talk').querySelector('.main');if(!$('talk').hidden&&b){b.click();return true}return false},
