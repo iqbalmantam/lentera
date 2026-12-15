@@ -174,7 +174,7 @@ function addCombo(e){
 function killEnemy(e){
   e.dead=.001;e.bar.visible=false;if(e.decal){scene.remove(e.decal);e.decal=null}
   burst(e.x,height(e.x,e.z)+1,e.z,e.kind.color,e.kind.boss?70:20,e.kind.boss?10:5);
-  const loot=Math.round(e.kind.gold*(built('tugu')?1.2:1)*(1+.4*boon('harta')));S.gold+=loot;floatText(e.x,height(e.x,e.z)+1.2,e.z,'+'+loot+' koin','#ffd35a');addCombo(e);gainXp(Math.round(e.kind.xp*(1+Math.min(.3,(combo-1)*.03))));
+  const loot=Math.round(e.kind.gold*(built('tugu')?1.2:1)*(1+.4*boon('harta')));S.gold+=loot;floatText(e.x,height(e.x,e.z)+1.2,e.z,'+'+loot+' koin','#ffd35a');addCombo(e);gainXp(Math.round(e.kind.xp*(1+Math.min(.3,(combo-1)*.03))*(nightK>.6?1.15:1)));
   if(Math.random()<.07){S.pots++;floatText(e.x,height(e.x,e.z)+2,e.z,'+1 ramuan','#52e3c6')}
   if(e.kind.boss){bossNow=null;SFX.boom();shake=1;shockwave(e.x,e.z,e.kind.color,14,1);
     hitStop=.9;fovKick=2.2;/* gerak lambat singkat dan hujan koin */
@@ -221,7 +221,7 @@ function choosePerk(){
 }
 function hurt(dmg,from){
   if(H.inv>0||H.hp<=0||paused)return;
-  const d=Math.max(1,Math.round(dmg*(1-.06*tal('teguh'))*diff().dmg*(1-Math.min(.4,S.armUp*.07))*(1-(shield().guard||0))));H.hp-=d;H.inv=.55;if(combo>=3)toast('Combo x'+combo+' putus');combo=0;shake=Math.max(shake,.4);hitStop=Math.max(hitStop,.07);buzz(45);SFX.hurt();
+  const d=Math.max(1,Math.round(dmg*(1+.1*(nightK>.6?1:0))*(1-.06*tal('teguh'))*diff().dmg*(1-Math.min(.4,S.armUp*.07))*(1-(shield().guard||0))));H.hp-=d;H.inv=.55;if(combo>=3)toast('Combo x'+combo+' putus');combo=0;shake=Math.max(shake,.4);hitStop=Math.max(hitStop,.07);buzz(45);SFX.hurt();
   if(from&&shield().reflect&&!from.dead)damageEnemy(from,stat.atk*shield().reflect);
   floatText(H.x,height(H.x,H.z)+2.2,H.z,'-'+d,'#ff5d73');$('hurt').style.opacity=.7;setTimeout(()=>$('hurt').style.opacity=0,140);
   if(H.hp<=0)die();
@@ -562,6 +562,26 @@ function steer(e,want,spd,dt,r){
   else if(!(e.around>0))e.tries=Math.max(0,(e.tries||0)-dt*2);
 }
 const rangeRing=decal('#ffe9a8'),tgtRing=decal('#ff8a6a');rangeRing.material.opacity=0;tgtRing.material.opacity=0;scene.add(rangeRing,tgtRing);let ringA=0,ringT=0;
+/* ---------- siang malam dan cuaca ---------- */
+const NIGHT_TINT=C('#7f98ff'),DAY_LEN=480,OUTSIDE=['desa','hutan','ruin','salju'];
+let skyGloom=0,nightK=0,wx={kind:'cerah',t:150,k:0,next:'cerah'};
+const RAIN_N=coarse?160:320,rainPos=new Float32Array(RAIN_N*3);for(let i=0;i<RAIN_N;i++){rainPos[i*3]=rr(-16,16);rainPos[i*3+1]=rr(0,16);rainPos[i*3+2]=rr(-16,16)}
+const rainGeo=new THREE.BufferGeometry();rainGeo.setAttribute('position',new THREE.BufferAttribute(new Float32Array(RAIN_N*3),3));
+const rain=new THREE.Points(rainGeo,new THREE.PointsMaterial({map:glowTex,blending:THREE.AdditiveBlending,color:0xcfe6ff,size:.3,transparent:true,opacity:0,depthWrite:false,fog:false}));rain.frustumCulled=false;rain.visible=false;scene.add(rain);
+const dayPhase=()=>(.42+T/DAY_LEN)%1;
+function timeWord(){const p=dayPhase();return nightK>.6?'Malam':nightK>.25?(p<.5?'Fajar':'Senja'):p<.5?'Pagi':'Siang'}
+function updateSky(dt){
+  const out=playing&&!Dun&&OUTSIDE.includes(curArea),s=Math.sin(TAU*(dayPhase()-.25)),n=clamp((.2-s)/.55,0,1);
+  nightK=lerp(nightK,out?n:0,Math.min(1,dt*1.5));
+  wx.t-=dt;if(wx.t<=0){wx.kind=wx.next;wx.t=rr(80,150);wx.next=(S.done||S.main>=2)?['cerah','cerah','hujan','kabut'][Math.floor(Math.random()*4)]:'cerah'}
+  const rainOk=out&&curArea!=='salju',want=rainOk&&wx.kind==='hujan'?1:0,fogW=out&&wx.kind==='kabut'?1:0;
+  wx.k=lerp(wx.k,want,Math.min(1,dt*.5));wx.f=lerp(wx.f||0,fogW,Math.min(1,dt*.5));
+  skyGloom=nightK*.6+wx.k*.22+wx.f*.1;
+  scene.fog.near=lerp(46,curArea==='bawah'?46:18,wx.f)*(1-.35*wx.k);scene.fog.far=lerp(135,75,wx.f)*(1-.3*wx.k);
+  rain.visible=wx.k>.03;if(rain.visible){rain.material.opacity=.55*wx.k;const a=rainGeo.attributes.position.array;
+    for(let i=0;i<RAIN_N;i++){let y=rainPos[i*3+1]-dt*(22+i%5);if(y<0)y+=16;rainPos[i*3+1]=y;a[i*3]=H.x+rainPos[i*3]+y*.12;a[i*3+1]=height(H.x,H.z)+y;a[i*3+2]=H.z+rainPos[i*3+2]}
+    rainGeo.attributes.position.needsUpdate=true}
+}
 function updateRange(dt){
   {const a=AURAS[S.aura];if(a&&a.c&&playing&&H.hp>0&&a.open()){if(auraGlow.userData.c!==a.c){auraGlow.userData.c=a.c;auraGlow.material.color.set(a.c)}auraGlow.visible=true;auraGlow.material.opacity=.4+Math.sin(T*3)*.08;auraGlow.position.set(H.x,height(H.x,H.z)+.9,H.z);
     if(Math.random()<dt*7)burst(H.x+rr(-.6,.6),height(H.x,H.z)+.15,H.z+rr(-.6,.6),a.c,1,1.6)}else auraGlow.visible=false}
@@ -700,7 +720,7 @@ function updateHud(dt){
   const bb=$('bossbar');bb.hidden=!bossNow;if(bossNow){bb.firstElementChild.textContent=bossNow.kind.name;bb.querySelector('i').style.transform=`scaleX(${Math.max(0,bossNow.hp/bossNow.max)})`}
   hudT-=dt;if(hudT>0)return;hudT=.12;
   $('lvn').textContent=S.lvl;$('bPot').querySelector('small').textContent=S.pots;
-  $('purse').textContent=`${S.gold} koin   ${crystalCount()}/3 Bara`;
+  $('purse').textContent=`${S.gold} koin   ${crystalCount()}/3 Bara`+(Dun||!OUTSIDE.includes(curArea)?'':'   '+timeWord()+(wx.k>.5?', hujan':wx.f>.5?', kabut':''));
   const q=Dun?{t:(Run.daily?'Harian, lantai ':'Lantai ')+Dun.floor,d:Dun.cleared?'Turun lewat tangga, atau keluar lewat portal hijau.':`Kalahkan musuh. Tersisa ${enemies.filter(e=>e.tag==='dun'&&!e.dead).length}.`}:MAIN[S.main],box=$('quest');
   const side=Object.keys(SIDE).filter(id=>!Dun&&S.side[id]&&S.side[id].state===1).map(id=>SIDE[id].d(S.side[id]));
   const desc=q?(typeof q.d==='function'?q.d():q.d):'Jelajahi lembah dan selesaikan misi sampingan.';
@@ -750,7 +770,9 @@ function frame(now){
   }
   {const tx=54/sun.shadow.mapSize.x,p=snapT.set(look.x,0,look.z),u=p.dot(SUN_R),v=p.dot(SUN_U);p.addScaledVector(SUN_R,Math.round(u/tx)*tx-u).addScaledVector(SUN_U,Math.round(v/tx)*tx-v);
     sun.position.copy(p).add(SUN_OFF);sun.target.position.copy(p)}
-  updateMood(curArea,titleMode?.45:S.done?1:.25+crystalCount()*.25,dt);
+  updateSky(dt);
+  updateMood(curArea,titleMode?.45:S.done?1:.25+crystalCount()*.25,dt,undefined,skyGloom);
+  if(nightK>.01){sun.intensity*=1-.6*nightK;hemi.intensity*=1-.4*nightK;sun.color.lerp(NIGHT_TINT,.55*nightK);hemi.color.lerp(NIGHT_TINT,.4*nightK)}
   updateMotes(T,look.x,look.z,curArea);
   composer.render(dt);
 }
@@ -776,7 +798,7 @@ new ResizeObserver(resize).observe($('game'));loadPrefs();resize();
 $('load').hidden=true;$('title').hidden=false;offerContinue();
 renderer.setAnimationLoop(frame);
 flushProps();
-window.__g={dunEnter,dunLeave,get Dun(){return Dun},GATE,PROJECTS,buildProject,choosePet,get pet(){return pet},petMenu,gateMenu,projectMenu,equip,gearMenu,get hero(){return hero},openChest,CHESTS,switchClass,pickClass,openMap,travel,portrait,tryMove,colliders,get maxHp(){return stat.maxHp},hazards,stick,potion,bossIntro(t,x,z){H.x=x;H.z=z+9;bossSpawn(t,x,z)},perf(){renderer.info.autoReset=false;renderer.info.reset();frame(last+33);const r=renderer.info.render;const o={calls:r.calls,tris:r.triangles};renderer.info.autoReset=true;return o},spawn,step(){frame(last+1000/30)},reach(){const R0=.45,N=220,ok=(x,z)=>{if(!walkable(x,z))return false;const p={x,z};for(const c of colliders)pushOut(p,R0,c);return Math.hypot(p.x-x,p.z-z)<.05};const seen=new Set(['110,119']),q=[[110,119]];while(q.length){const[i,j]=q.pop();for(const[a,b] of[[1,0],[-1,0],[0,1],[0,-1]]){const u=i+a,v=j+b,k=u+','+v;if(u<0||v<0||u>=N||v>=N||seen.has(k)||!ok(u-110,v-110))continue;seen.add(k);q.push([u,v])}}
+window.__g={get mood(){return mood},get sun(){return sun},setT(v){T=v},get wx(){return wx},get nightK(){return nightK},dunEnter,dunLeave,get Dun(){return Dun},GATE,PROJECTS,buildProject,choosePet,get pet(){return pet},petMenu,gateMenu,projectMenu,equip,gearMenu,get hero(){return hero},openChest,CHESTS,switchClass,pickClass,openMap,travel,portrait,tryMove,colliders,get maxHp(){return stat.maxHp},hazards,stick,potion,bossIntro(t,x,z){H.x=x;H.z=z+9;bossSpawn(t,x,z)},perf(){renderer.info.autoReset=false;renderer.info.reset();frame(last+33);const r=renderer.info.render;const o={calls:r.calls,tris:r.triangles};renderer.info.autoReset=true;return o},spawn,step(){frame(last+1000/30)},reach(){const R0=.45,N=220,ok=(x,z)=>{if(!walkable(x,z))return false;const p={x,z};for(const c of colliders)pushOut(p,R0,c);return Math.hypot(p.x-x,p.z-z)<.05};const seen=new Set(['110,119']),q=[[110,119]];while(q.length){const[i,j]=q.pop();for(const[a,b] of[[1,0],[-1,0],[0,1],[0,-1]]){const u=i+a,v=j+b,k=u+','+v;if(u<0||v<0||u>=N||v>=N||seen.has(k)||!ok(u-110,v-110))continue;seen.add(k);q.push([u,v])}}
 const near=(x,z,r)=>{for(let a=-r;a<=r;a++)for(let b=-r;b<=r;b++)if(Math.hypot(a,b)<=r&&seen.has((Math.round(x)+a+110)+','+(Math.round(z)+b+110)))return true;return false};
 const pts=[...CHESTS.map(c=>['peti',...c,2]),...MUSH.map(c=>['jamur',...c,1]),...ORE.map(c=>['bijih',...c,1]),...CP.map(c=>['cincin',...c,2]),...braziers.map(b=>['obor',b.x,b.z,2]),['patung',62,6,3],['akar',-72,8,3],['batu',62,-14,3],['ratu',0,-78,3],['raja',0,72,3],['dimas',-30,-74,3],['kemah',6,-48,4],...CAMPS.map(c=>[c.type,c.x,c.z,4])];
 return pts.filter(p=>!near(p[1],p[2],p[3])).map(p=>p.slice(0,3))},sim(sec){for(let i=0;i<sec*30;i++){const dt=1/30;T+=dt;curDt=dt;if(cine>0){cine-=dt;if(cine<=0){$('cine').classList.remove('on');$('hud').classList.remove('cine')}}if(playing&&!paused){updateHero(dt);updateEnemies(dt);updateFx(dt);updateItems(dt);updateStory(dt);updateTimers(dt);updatePet(dt);updateDungeon(dt);updateRace(dt);updateCamps(dt);findNear();if(pendingPerks>0&&H.hp>0)choosePerk()}}},pauseRender(v){renderer.setAnimationLoop(v?null:frame)},get paused(){return paused},get race(){return race},get pots(){return S.pots},get S(){return S},H,enemies,items,get boss(){return bossNow},get R(){return R},begin:()=>begin(fresh()),talkDone(){const b=$('talk').querySelector('.main');if(!$('talk').hidden&&b){b.click();return true}return false},

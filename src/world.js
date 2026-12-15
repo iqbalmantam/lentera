@@ -319,8 +319,8 @@ function updateMotes(t,cx,cz,area){sky.position.copy(camera.position);sky.visibl
 const MOOD={desa:['#4b7fd8','#bcd8ef','#ffe0ae',1.25,0],hutan:['#1f5f78','#79bda3','#d6ffd0',.95,.25],ruin:['#6a7fd0','#d9a874','#ffc478',1.08,0],
   salju:['#2a4a9a','#88a6d8','#cfdcff',.72,.4],bawah:['#0d0a20','#241c44','#ffd9a8',.8,.8],gerhana:['#0e0826','#3f2462','#c06bff',.55,1],abu:['#24070f','#7a2a1c','#ffb080',1.15,.35]};
 const mood={top:C('#4b7fd8'),mid:C('#bcd8ef'),sun:C('#ffe0ae'),int:1.2,night:0};
-function updateMood(area,progress,dt,force){
-  const m=MOOD[area],gloom=force!==undefined?force:clamp(1-progress,0,1),k=Math.min(1,dt*1.2);
+function updateMood(area,progress,dt,force,extra=0){
+  const m=MOOD[area],gloom=clamp((force!==undefined?force:clamp(1-progress,0,1))+extra,0,1),k=Math.min(1,dt*1.2);
   const dark=C('#141235'),dmid=C('#4a4478');
   mood.top.lerp(C(m[0]).lerp(dark,gloom*.62),k);mood.mid.lerp(C(m[1]).lerp(dmid,gloom*.55),k);mood.sun.lerp(C(m[2]).lerp(C('#9db0ff'),gloom*.6),k);
   mood.int=lerp(mood.int,m[3]*(1-gloom*.38),k);mood.night=lerp(mood.night,clamp(m[4]+gloom*.75,0,1),k);
