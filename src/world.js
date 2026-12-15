@@ -332,7 +332,7 @@ function updateMood(area,progress,dt,force,extra=0){
 
 /* ---------- pasca-proses: bloom + grading ---------- */
 let composer,bloom,finalPass,tier=0,quality='auto';
-const TIERS=[{pr:[1.75,2],bloom:true,shadow:1,grass:1},{pr:[1.5,1.5],bloom:true,shadow:.5,grass:.6},{pr:[1.1,1.15],bloom:false,shadow:0,grass:.3}];
+const TIERS=[{pr:[1.75,2],bloom:true,shadow:1,grass:1},{pr:[1.5,1.5],bloom:true,shadow:.5,grass:.6},{pr:[1.25,1.3],bloom:false,shadow:0,grass:.3}];
 function applyTier(n){tier=n;const t=TIERS[n];bloom.enabled=t.bloom;
   for(const rt of[composer.renderTarget1,composer.renderTarget2]){const s=[4,2,0][n];if(rt.samples!==s){rt.samples=s;rt.dispose()}}
   sun.castShadow=t.shadow>0;const size=2048*(t.shadow||1);if(sun.shadow.mapSize.x!==size){sun.shadow.mapSize.setScalar(size);if(sun.shadow.map){sun.shadow.map.dispose();sun.shadow.map=null}}

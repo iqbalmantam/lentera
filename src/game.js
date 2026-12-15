@@ -558,7 +558,7 @@ function settings(){
 }
 const QKEYS=['auto','tinggi','sedang','ringan'],QNAME={auto:'otomatis',tinggi:'tinggi',sedang:'sedang',ringan:'ringan'},PREF=KEY+'-pref';
 let showFps=false,camMode='luas';
-const CAMS={luas:{n:'Luas',d:[22,26],h:.88,r:.52,fov:[40,50],z:[.75,1.35]},sedang:{n:'Sedang',d:[15.5,18],h:.67,r:.74,fov:[44,56],z:[.65,1.5]},dekat:{n:'Dekat',d:[11.5,13.5],h:.6,r:.8,fov:[44,56],z:[.65,1.5]}};
+const CAMS={luas:{n:'Luas',d:[22,25],h:[.88,.74],r:[.52,.66],fov:[40,50],z:[.75,1.35]},sedang:{n:'Sedang',d:[15.5,18],h:.67,r:.74,fov:[44,56],z:[.65,1.5]},dekat:{n:'Dekat',d:[11.5,13.5],h:.6,r:.8,fov:[44,56],z:[.65,1.5]}};
 const camCfg=()=>CAMS[camMode]||CAMS.luas,camFov=()=>camCfg().fov[camera.aspect<1?1:0];
 function savePrefs(){try{localStorage.setItem(PREF,JSON.stringify({quality,showFps,camMode,soundOn,autoTier:fps.tier,autoDropped:fps.dropped}))}catch(e){}$('fps').hidden=!showFps}
 function setQuality(q){quality=q;fps.dropped=false;fps.slow=fps.calm=0;fps.wait=2;fps.tier=autoStart();applyTier(q==='auto'?fps.tier:{tinggi:0,sedang:1,ringan:2}[q]);savePrefs()}
@@ -815,7 +815,8 @@ function frame(now){
   else{
     curArea=areaAt(H.x,H.z);
     const big=bossNow?1.35:1,cc=camCfg(),dd=cc.d[camera.aspect<1?1:0]*camDist*big,y=height(H.x,H.z);
-    const want=new V3(H.x+Math.sin(camYaw)*dd*cc.r,y+dd*cc.h,H.z+Math.cos(camYaw)*dd*cc.r);
+    const pi=camera.aspect<1?1:0,ch=Array.isArray(cc.h)?cc.h[pi]:cc.h,cr=Array.isArray(cc.r)?cc.r[pi]:cc.r;
+    const want=new V3(H.x+Math.sin(camYaw)*dd*cr,y+dd*ch,H.z+Math.cos(camYaw)*dd*cr);
     const aim=new V3(H.x,y+1.4,H.z);
     if(cine>0&&cineTarget){const t=cineTarget,ty=height(t.x,t.z);aim.set(t.x,ty+t.top*.5,t.z);const a=Math.atan2(H.x-t.x,H.z-t.z)+Math.sin(cine*.9)*.25,r=t.top*2.6+4;want.set(t.x+Math.sin(a)*r*.8,ty+t.top*1.45+4,t.z+Math.cos(a)*r*.8)}
     camPos.lerp(want,1-Math.pow(.002,dt));look.lerp(aim,1-Math.pow(.0005,dt));
