@@ -1275,12 +1275,12 @@ function dunObjective(){
 const KEY='penjaga-lentera-v1';
 const fresh=()=>({v:1,lvl:1,xp:0,gold:20,pots:3,atkUp:0,armUp:0,perks:{},wpn:'',shd:'',main:0,side:{},chests:[],built:[],pet:'',pets:[],deep:0,daily:null,dailyDone:0,at:0,done:false});
 let S=fresh(),saved=null,dbRef=null,dbChain=Promise.resolve(),playing=false,paused=false,curArea='desa',bossNow=null,T=0,shake=0;
-const perk=k=>S.perks[k]||0;
+const perk=k=>S.perks[k]||0,tal=k=>(TALENTS[S.cls]||[]).some(t=>t[0]===k)?S.perks['t_'+k]||0:0;
 const DIFF={santai:{dmg:.6,hp:.8,name:'santai'},normal:{dmg:1,hp:1,name:'normal'},berat:{dmg:1.4,hp:1.3,name:'tantangan'}};
 const diff=()=>DIFF[S.diff]||DIFF.normal;
 const stat={
   get maxHp(){return Math.round((100+(S.lvl-1)*20+S.armUp*30+perk('hp')*40)*classOf().hp*(built('lumbung')?1.1:1)*(1+.2*boon('baja')))},
-  get atk(){return Math.round((15+(S.lvl-1)*4+S.atkUp*6+perk('atk')*5)*classOf().atk*(1+weapon().atk)*(built('menara')?1.08:1)*(1+.2*boon('api')))},
+  get atk(){return Math.round((1+.08*tal('amuk')*(H.hp<stat.maxHp*.5?1:0))*(15+(S.lvl-1)*4+S.atkUp*6+perk('atk')*5)*classOf().atk*(1+weapon().atk)*(built('menara')?1.08:1)*(1+.2*boon('api')))},
   get spd(){return 7*(1+perk('spd')*.1)*classOf().spd*(1-(shield().slow||0))*(1+.12*boon('kilat'))},
   get crit(){return .08+perk('crit')*.1+(weapon().crit||0)+.15*boon('tajam')},
   get cdr(){return 1-Math.min(.6,Math.min(.45,perk('cdr')*.15+(shield().cdr||0))+.2*boon('fokus'))},
@@ -1460,15 +1460,24 @@ function gainXp(n){
 }
 let pendingPerks=0;
 const PERKS=[['hp','Jantung Baja','+40 darah maksimum'],['atk','Bilah Tajam','+5 kekuatan serang'],['spd','Langkah Angin','+10% kecepatan lari'],['crit','Mata Elang','+10% peluang pukulan kritis'],['cdr','Pikiran Jernih','Jeda jurus 15% lebih singkat'],['life','Cahaya Pemulih','Pulihkan darah saat memukul']];
+const TALENTS={
+  ksatria:[['sapu','Tebasan Menyapu','Jangkauan pedang +0,4 m'],['teguh','Tameng Teguh','Luka diterima -6%']],
+  barbar:[['amuk','Amukan','Serang +8% saat darah di bawah separuh'],['bumi','Hentakan Dahsyat','Hentakan Bumi +25% lebih kuat'],['teguh','Kulit Batu','Luka diterima -6%']],
+  penyihir:[['tembus','Bola Menembus','Bola api menembus semua musuh'],['ledak','Ledakan Beruntun','Setiap bola api meledak, bukan hanya yang berat'],['ideal','Fokus Tenang','Jarak ideal lebih lebar'],['jauh','Mata Jauh','Jangkauan +1,5 m']],
+  pemanah:[['tembus','Panah Tembus','Setiap panah menembus musuh'],['ideal','Napas Panjang','Jarak ideal lebih lebar'],['jauh','Bidikan Jauh','Jangkauan +1,5 m'],['teguh','Jubah Ringan','Luka diterima -6%']]
+};
+const talentPool=()=>(TALENTS[S.cls]||TALENTS.ksatria).filter(t=>tal(t[0])<3);
+const idealBand=()=>[.25-.08*tal('ideal'),.8+.06*tal('ideal')];
 function choosePerk(){
-  const pool=PERKS.slice().sort(()=>Math.random()-.5).slice(0,3);
+  const tp=talentPool().sort(()=>Math.random()-.5)[0],pool=PERKS.slice().sort(()=>Math.random()-.5).slice(0,tp?2:3);
+  if(tp)pool.push(['t_'+tp[0],'Bakat: '+tp[1]+(tal(tp[0])?' '+(tal(tp[0])+1):''),tp[2]]);
   modal('Naik ke level '+S.lvl,[el('p','Pilih satu berkah.'),Object.assign(el('div',undefined,'list'),{}),...[]]);
   const list=$('modal').querySelector('.list');
-  pool.forEach(([k,n,d])=>{const b=btn('',()=>{S.perks[k]=perk(k)+1;pendingPerks--;H.hp=stat.maxHp;closeModal();persist()},'choice');b.append(el('span',n),el('small',d));list.append(b)});
+  pool.sort((a,b)=>(a[0][0]==='t')-(b[0][0]==='t')).forEach(([k,n,d])=>{const b=btn('',()=>{S.perks[k]=perk(k)+1;pendingPerks--;H.hp=stat.maxHp;closeModal();persist()},'choice');b.append(el('span',n),el('small',d));list.append(b)});
 }
 function hurt(dmg,from){
   if(H.inv>0||H.hp<=0||paused)return;
-  const d=Math.max(1,Math.round(dmg*diff().dmg*(1-Math.min(.4,S.armUp*.07))*(1-(shield().guard||0))));H.hp-=d;H.inv=.55;if(combo>=3)toast('Combo x'+combo+' putus');combo=0;shake=Math.max(shake,.4);hitStop=Math.max(hitStop,.07);buzz(45);SFX.hurt();
+  const d=Math.max(1,Math.round(dmg*(1-.06*tal('teguh'))*diff().dmg*(1-Math.min(.4,S.armUp*.07))*(1-(shield().guard||0))));H.hp-=d;H.inv=.55;if(combo>=3)toast('Combo x'+combo+' putus');combo=0;shake=Math.max(shake,.4);hitStop=Math.max(hitStop,.07);buzz(45);SFX.hurt();
   if(from&&shield().reflect&&!from.dead)damageEnemy(from,stat.atk*shield().reflect);
   floatText(H.x,height(H.x,H.z)+2.2,H.z,'-'+d,'#ff5d73');$('hurt').style.opacity=.7;setTimeout(()=>$('hurt').style.opacity=0,140);
   if(H.hp<=0)die();
@@ -1478,7 +1487,7 @@ function die(){
   modal('Kamu tumbang',[el('p','Lentera kecilmu membawamu pulang ke desa. '+(lost?'Kamu kehilangan '+lost+' koin.':'Koinmu aman.')),btn('Bangkit lagi',()=>{closeModal();if(Dun)dunClear();else failStage();H.x=0;H.z=7;H.hp=stat.maxHp;H.inv=2;enemies.slice().forEach(despawn);shots.forEach(s=>s.life=0);hazards.forEach(h=>h.t=99);h_dmgoff();persist()},'main')]);
 }
 function h_dmgoff(){hazards.forEach(h=>h.dmg=0)}
-const atkRange=()=>Math.max(2,classOf().range+(weapon().rng||0)+(shield().rng||0));
+const atkRange=()=>Math.max(2,classOf().range+(weapon().rng||0)+(shield().rng||0)+tal('sapu')*.4+tal('jauh')*1.5);
 function nearestEnemy(range){let best=null,bd=range;for(const e of enemies){if(e.dead)continue;const d=dist(H.x,H.z,e.x,e.z)-e.kind.r;if(d<bd){bd=d;best=e}}return best}
 function attack(){
   if(!playing||paused||cine>0)return;if(H.atk.t<.68){H.queued=true;return}
@@ -1488,8 +1497,8 @@ function attack(){
 }
 function strikeNow(){
   const c=classOf(),heavy=H.atk.combo===2,reach=atkRange()-.2+(heavy?.5:0),fx=Math.sin(H.face),fz=Math.cos(H.face),q=c.ranged;
-  if(q){const R=atkRange(),t=nearestEnemy(R),d=t?dist(H.x,H.z,t.x,t.z):R*.5,k=d<R*.25?.85:d>R*.8?.9:1.1;/* jarak ideal: seperempat sampai 80% jangkauan */
-    shoot(H.x+fx*.7,H.z+fz*.7,H.face,q.speed,weapon().fx||q.color,stat.atk*k*(heavy?1.6:1),true,q.size*(heavy?1.6:1),{sweet:k>1,arrow:q.arrow,splash:q.splash&&heavy,pierce:q.arrow&&heavy,life:R/q.speed});return}
+  if(q){const R=atkRange(),t=nearestEnemy(R),d=t?dist(H.x,H.z,t.x,t.z):R*.5,[lo,hi]=idealBand(),k=d<R*lo?.85:d>R*hi?.9:1.1;/* jarak ideal: seperempat sampai 80% jangkauan */
+    shoot(H.x+fx*.7,H.z+fz*.7,H.face,q.speed,weapon().fx||q.color,stat.atk*k*(heavy?1.6:1),true,q.size*(heavy?1.6:1),{sweet:k>1,arrow:q.arrow,splash:q.splash&&(heavy||tal('ledak')>0),pierce:(q.arrow&&heavy)||tal('tembus')>0,life:R/q.speed});return}
   for(const e of enemies.slice()){if(e.dead)continue;const dx=e.x-H.x,dz=e.z-H.z,d=Math.hypot(dx,dz);
     if(d>reach+e.kind.r)continue;if(d>e.kind.r+.6&&(dx*fx+dz*fz)/d<(heavy?.25:.1))continue;
     damageEnemy(e,stat.atk*(heavy?1.7:1),dx/(d||1),dz/(d||1))}
@@ -1510,7 +1519,7 @@ function bolt(){
   const id=S.cls||'ksatria',fx=Math.sin(H.face),fz=Math.cos(H.face),more=S.main>=4;
   if(id==='barbar'){const done=new Set();H.atk={t:0,combo:2,done:true};shake=Math.max(shake,.45);
     for(const[i,d] of[2,4.6,7.2].entries())later(i*.1,()=>{const x=H.x+fx*d,z=H.z+fz*d;shockwave(x,z,'#ff8a3c',2.7,.35);burst(x,height(x,z)+.4,z,'#c99a5b',16,6);
-      for(const f of enemies.slice())if(!f.dead&&!done.has(f)&&dist(x,z,f.x,f.z)<2.5+f.kind.r){done.add(f);damageEnemy(f,stat.atk*(more?2.4:1.9));if(!f.kind.boss&&!f.dead){f.stagger=1;f.cool=1.6}}});return}
+      for(const f of enemies.slice())if(!f.dead&&!done.has(f)&&dist(x,z,f.x,f.z)<2.5+f.kind.r){done.add(f);damageEnemy(f,stat.atk*(more?2.4:1.9)*(1+.25*tal('bumi')));if(!f.kind.boss&&!f.dead){f.stagger=1;f.cool=1.6}}});return}
   if(id==='pemanah'){for(let i=0,n=more?3:1;i<n;i++)shoot(H.x,H.z,H.face+(i-(n-1)/2)*.16,34,'#7dfff0',stat.atk*3,true,.24,{arrow:true,pierce:true});return}
   if(id==='penyihir'){for(let i=0,n=more?5:3;i<n;i++)shoot(H.x,H.z,H.face+(i-(n-1)/2)*.24,19,'#c9a8ff',stat.atk*1.25,true,.26,{splash:true});return}
   const n=more?3:1;for(let i=0;i<n;i++)shoot(H.x,H.z,H.face+(i-(n-1)/2)*.22,20,'#ffd35a',stat.atk*1.6,true,.26);
@@ -1729,6 +1738,11 @@ function bag(){
   add('Desa',`${S.built.length} dari ${PROJECTS.length} bangunan. Ruang bawah tanah: lantai ${S.deep}.`);
   modal('Catatan petualang',[list,kit,pal,el('p',inVillage?'Level, koin, dan misi tetap sama saat berganti.':'Ganti pahlawan hanya bisa di desa saat aman.','hint'),swap,btn('Tutup',closeModal,'main')]);
 }
+function talentsView(){
+  const rows=(TALENTS[S.cls]||[]).map(([k,n,d])=>{const b=el('div',undefined,'choice');b.append(el('span',n+'  '+'●'.repeat(tal(k))+'○'.repeat(3-tal(k))),el('small',d));return b});
+  modal('Bakat '+classOf().name,[el('p','Satu bakat baru ditawarkan setiap naik level. Tiap bakat bisa dipilih sampai tiga kali.'),Object.assign(el('div',undefined,'list'),{}),btn('Kembali',settings,'main')]);
+  $('modal').querySelector('.list').append(...rows);
+}
 function settings(){
   modal('Pengaturan',[el('p','Permainan tersimpan otomatis.'),Object.assign(el('div',undefined,'list'),{}),el('p',''),btn('Kembali bermain',closeModal,'main')]);
   const l=$('modal').querySelector('.list');
@@ -1736,6 +1750,7 @@ function settings(){
     btn('Grafis: '+QNAME[quality],()=>{setQuality(QKEYS[(QKEYS.indexOf(quality)+1)%4]);settings()}),
     btn('Penghitung FPS: '+(showFps?'tampil':'sembunyi'),()=>{showFps=!showFps;savePrefs();settings()}),
     btn('Kesulitan: '+diff().name,()=>{const k=Object.keys(DIFF);S.diff=k[(k.indexOf(S.diff||'normal')+1)%3];for(const e of enemies){const r=e.hp/e.max;e.max=e.kind.hp*diff().hp;e.hp=e.max*r}persist();settings()}),
+    btn('Bakat pahlawan',talentsView),
     ...(canInstall()?[btn('Pasang di layar utama',installApp)]:[]),
     btn('Kembali ke desa',()=>{closeModal();dunClear();if(race)race=null;H.x=0;H.z=7;toast('Kembali ke Desa Lentera')}));
 }
@@ -1808,7 +1823,7 @@ function updateRange(dt){
   const cb=$('combo');if(cb){const on=combo>=2,txt='Combo x'+combo;if(cb.hidden===on)cb.hidden=!on;if(on&&cb.textContent!==txt)cb.textContent=txt}
   ringT-=dt;const R=atkRange(),t=playing&&!Dun?nearestEnemy(R+(classOf().ranged?0:1.5)):null,near=playing&&enemies.some(e=>!e.dead&&dist(H.x,H.z,e.x,e.z)<R+5);
   const want=H.hp>0&&(ringT>0||(near&&!classOf().ranged)||(t&&classOf().ranged))?.55:0;ringA+=(want-ringA)*Math.min(1,dt*8);
-  rangeRing.visible=ringA>.01;rangeRing.material.opacity=ringA;{const rg=classOf().ranged&&t,dd=rg?dist(H.x,H.z,t.x,t.z):0;rangeRing.material.color.set(rg&&dd>=R*.25&&dd<=R*.8?'#9dff8a':'#ffe9a8')}if(rangeRing.visible){if(rangeRing.userData.R!==R){rangeRing.userData.R=R;rangeRing.geometry.dispose();rangeRing.geometry=new THREE.RingGeometry(1-.16/R,1,64).rotateX(-Math.PI/2)}rangeRing.position.set(H.x,height(H.x,H.z)+.12,H.z);rangeRing.scale.setScalar(R)}
+  rangeRing.visible=ringA>.01;rangeRing.material.opacity=ringA;{const rg=classOf().ranged&&t,dd=rg?dist(H.x,H.z,t.x,t.z):0;rangeRing.material.color.set(rg&&dd>=R*idealBand()[0]&&dd<=R*idealBand()[1]?'#9dff8a':'#ffe9a8')}if(rangeRing.visible){if(rangeRing.userData.R!==R){rangeRing.userData.R=R;rangeRing.geometry.dispose();rangeRing.geometry=new THREE.RingGeometry(1-.16/R,1,64).rotateX(-Math.PI/2)}rangeRing.position.set(H.x,height(H.x,H.z)+.12,H.z);rangeRing.scale.setScalar(R)}
   tgtRing.visible=!!t&&ringA>.01;if(t){tgtRing.material.opacity=.7;tgtRing.position.set(t.x,height(t.x,t.z)+.14,t.z);tgtRing.scale.setScalar(t.kind.r+.5+Math.sin(T*8)*.05)}
 }
 function updateHero(dt){updateRange(dt);
