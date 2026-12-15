@@ -1289,7 +1289,7 @@ const stat={
 let hero,heroId;
 function setHero(id){if(id===heroId)return;if(hero){scene.remove(hero.g);hero.mixer.stopAllAction()}heroId=id;hero=makeHero(id);scene.add(hero.g);xray(hero)}
 setHero('ksatria');
-function paintGear(){const w=weapon();slashMat.color.copy(C(w.fx||'#ffe2a0'));trail.paint(w.fx)}
+function paintGear(){const w=weapon(),a=AURAS[S.aura],fx=a&&a.c||w.fx;slashMat.color.copy(C(fx||'#ffe2a0'));trail.paint(fx)}
 function refreshHero(){const p=hero.g.position.clone(),a=hero.g.rotation.y;heroId=null;setHero(S.cls||'ksatria');hero.g.position.copy(p);hero.g.rotation.y=a;paintGear()}
 function equip(slot,id){const T=slot==='wpn'?WEAPONS:SHIELDS;if(!T[id]||!ownsGear(T,id))return false;S[slot]=id;refreshHero();persist();return true}
 /* senjata yang lebih kuat langsung dipakai; perisai hanya kalau belum memakai satu pun */
@@ -1439,7 +1439,8 @@ function damageEnemy(e,amount,kx=0,kz=0){
 }
 let combo=0,comboT=0;
 function addCombo(e){
-  if(e.tag==='dun'&&false)return;combo++;comboT=5;const n=combo;
+  
+  if(e.tag==='dun'&&false)return;combo++;comboT=5;const n=combo;if(n>(S.bestCombo||0)){S.bestCombo=n;if(n===15&&!S.aura)toast('Aura Pelangi terbuka di menu Pengaturan > Penampilan',3600)}
   if(n>=3)floatText(H.x,height(H.x,H.z)+2.9,H.z,'Combo x'+n,n>=10?'#ffbf47':'#ffffff');
   if(n===5||n===10||n%10===0){const b=n*3;S.gold+=b;floatText(H.x,height(H.x,H.z)+3.5,H.z,'+'+b+' koin bonus','#ffd35a');SFX.quest&&SFX.pick&&SFX.pick();burst(H.x,height(H.x,H.z)+1.5,H.z,'#ffd35a',18,6)}
 }
@@ -1460,6 +1461,22 @@ function gainXp(n){
 }
 let pendingPerks=0;
 const PERKS=[['hp','Jantung Baja','+40 darah maksimum'],['atk','Bilah Tajam','+5 kekuatan serang'],['spd','Langkah Angin','+10% kecepatan lari'],['crit','Mata Elang','+10% peluang pukulan kritis'],['cdr','Pikiran Jernih','Jeda jurus 15% lebih singkat'],['life','Cahaya Pemulih','Pulihkan darah saat memukul']];
+const sideDone=()=>Object.values(S.side).filter(s=>s.state===2).length;
+const AURAS={
+  '':{name:'Tanpa aura',open:()=>true},
+  lentera:{name:'Cahaya Lentera',c:'#ffd35a',open:()=>S.main>=6,hint:'Selesaikan Bab 1'},
+  embun:{name:'Embun Pagi',c:'#7fdcff',open:()=>sideDone()>=3,hint:'Selesaikan 3 misi sampingan'},
+  bintang:{name:'Debu Bintang',c:'#c46bff',open:()=>(S.deep||0)>=5,hint:'Capai lantai 5 ruang bawah tanah'},
+  pelangi:{name:'Napas Pelangi',c:'#9dff8a',open:()=>(S.bestCombo||0)>=15,hint:'Capai combo x15'},
+  bara:{name:'Bara Fajar',c:'#ff7a2a',open:()=>S.main>=11,hint:'Selesaikan Bab 2'}
+};
+const auraGlow=glow('#ffd35a',3.2,scene,.0);auraGlow.visible=false;
+function appearanceView(){
+  modal('Penampilan',[el('p','Aura mengelilingi pahlawan dan mewarnai tebasan. Buka dengan menyelesaikan tantangan.'),Object.assign(el('div',undefined,'list'),{}),btn('Kembali',settings,'main')]);
+  const l=$('modal').querySelector('.list');
+  for(const id in AURAS){const a=AURAS[id],ok=a.open(),b=btn('',()=>{if(!ok)return;S.aura=id;paintGear();persist();appearanceView()},'choice');
+    b.append(el('span',a.name+(S.aura===id||(!S.aura&&!id)?'  (dipakai)':'')),el('small',ok?(a.c?'Terbuka':'Tampilan bawaan'):'Terkunci: '+a.hint));b.disabled=!ok;b.style.opacity=ok?1:.55;l.append(b)}
+}
 const TALENTS={
   ksatria:[['sapu','Tebasan Menyapu','Jangkauan pedang +0,4 m'],['teguh','Tameng Teguh','Luka diterima -6%']],
   barbar:[['amuk','Amukan','Serang +8% saat darah di bawah separuh'],['bumi','Hentakan Dahsyat','Hentakan Bumi +25% lebih kuat'],['teguh','Kulit Batu','Luka diterima -6%']],
@@ -1750,7 +1767,7 @@ function settings(){
     btn('Grafis: '+QNAME[quality],()=>{setQuality(QKEYS[(QKEYS.indexOf(quality)+1)%4]);settings()}),
     btn('Penghitung FPS: '+(showFps?'tampil':'sembunyi'),()=>{showFps=!showFps;savePrefs();settings()}),
     btn('Kesulitan: '+diff().name,()=>{const k=Object.keys(DIFF);S.diff=k[(k.indexOf(S.diff||'normal')+1)%3];for(const e of enemies){const r=e.hp/e.max;e.max=e.kind.hp*diff().hp;e.hp=e.max*r}persist();settings()}),
-    btn('Bakat pahlawan',talentsView),
+    btn('Bakat pahlawan',talentsView),btn('Penampilan',appearanceView),
     ...(canInstall()?[btn('Pasang di layar utama',installApp)]:[]),
     btn('Kembali ke desa',()=>{closeModal();dunClear();if(race)race=null;H.x=0;H.z=7;toast('Kembali ke Desa Lentera')}));
 }
@@ -1819,6 +1836,8 @@ function steer(e,want,spd,dt,r){
 }
 const rangeRing=decal('#ffe9a8'),tgtRing=decal('#ff8a6a');rangeRing.material.opacity=0;tgtRing.material.opacity=0;scene.add(rangeRing,tgtRing);let ringA=0,ringT=0;
 function updateRange(dt){
+  {const a=AURAS[S.aura];if(a&&a.c&&playing&&H.hp>0&&a.open()){if(auraGlow.userData.c!==a.c){auraGlow.userData.c=a.c;auraGlow.material.color.set(a.c)}auraGlow.visible=true;auraGlow.material.opacity=.4+Math.sin(T*3)*.08;auraGlow.position.set(H.x,height(H.x,H.z)+.9,H.z);
+    if(Math.random()<dt*7)burst(H.x+rr(-.6,.6),height(H.x,H.z)+.15,H.z+rr(-.6,.6),a.c,1,1.6)}else auraGlow.visible=false}
   if(comboT>0){comboT-=dt;if(comboT<=0)combo=0}
   const cb=$('combo');if(cb){const on=combo>=2,txt='Combo x'+combo;if(cb.hidden===on)cb.hidden=!on;if(on&&cb.textContent!==txt)cb.textContent=txt}
   ringT-=dt;const R=atkRange(),t=playing&&!Dun?nearestEnemy(R+(classOf().ranged?0:1.5)):null,near=playing&&enemies.some(e=>!e.dead&&dist(H.x,H.z,e.x,e.z)<R+5);
