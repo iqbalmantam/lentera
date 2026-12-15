@@ -144,7 +144,10 @@ const slashGeo=new THREE.RingGeometry(1.1,2.5,24,1,-1.15,2.3);slashGeo.rotateX(-
 const slashMat=new THREE.MeshBasicMaterial({color:C('#ffe2a0'),transparent:true,opacity:0,side:THREE.DoubleSide,blending:THREE.AdditiveBlending,depthWrite:false});
 const slash=new THREE.Mesh(slashGeo,slashMat);scene.add(slash);
 const shots=[];
-function shoot(x,z,a,speed,color,dmg,friendly,size=.28,o={}){const m=new THREE.Mesh(ICO(size,1),emissive(color,2.6));glow(color,size*7,m,.75);const y=height(x,z)+1.2;m.position.set(x,y,z);scene.add(m);
+const shotPool={};
+function shoot(x,z,a,speed,color,dmg,friendly,size=.28,o={}){const key=color+size+(o.arrow?'a':''),pool=shotPool[key]||(shotPool[key]=[]);let m=pool.pop();
+  if(!m){m=new THREE.Mesh(ICO(size,1),emissive(color,2.6));glow(color,size*7,m,.75);m.userData.key=key}
+  const y=height(x,z)+1.2;m.position.set(x,y,z);m.rotation.set(0,0,0);m.scale.set(1,1,1);scene.add(m);
   if(o.arrow){m.scale.set(.55,.55,4);m.rotation.y=a}
   shots.push({m,x,z,y,vx:Math.sin(a)*speed,vz:Math.cos(a)*speed,dmg,friendly,color,life:o.life||1.8,hit:new Set(),arrow:o.arrow,pierce:o.pierce,splash:o.splash})}
 const hazards=[];/* lingkaran bahaya bertunda */
@@ -194,16 +197,18 @@ function die(){
   modal('Kamu tumbang',[el('p','Lentera kecilmu membawamu pulang ke desa. '+(lost?'Kamu kehilangan '+lost+' koin.':'Koinmu aman.')),btn('Bangkit lagi',()=>{closeModal();if(Dun)dunClear();else failStage();H.x=0;H.z=7;H.hp=stat.maxHp;H.inv=2;enemies.slice().forEach(despawn);shots.forEach(s=>s.life=0);hazards.forEach(h=>h.t=99);h_dmgoff();persist()},'main')]);
 }
 function h_dmgoff(){hazards.forEach(h=>h.dmg=0)}
+const atkRange=()=>Math.max(2,classOf().range+(weapon().rng||0)+(shield().rng||0));
 function nearestEnemy(range){let best=null,bd=range;for(const e of enemies){if(e.dead)continue;const d=dist(H.x,H.z,e.x,e.z)-e.kind.r;if(d<bd){bd=d;best=e}}return best}
 function attack(){
   if(!playing||paused||cine>0)return;if(H.atk.t<.68){H.queued=true;return}
-  H.combo=H.comboT>0?(H.combo+1)%3:0;H.comboT=1;H.atk={t:0,combo:H.combo,done:false};
+  H.combo=H.comboT>0?(H.combo+1)%3:0;H.comboT=1;H.atk={t:0,combo:H.combo,done:false};ringT=1.4;
   const ranged=classOf().ranged;H.atk.cast=!!ranged;
-  const e=nearestEnemy(ranged?15:4.5);if(e){H.face=Math.atan2(e.x-H.x,e.z-H.z)}ranged?SFX.bolt():SFX.swing();
+  const e=nearestEnemy(atkRange()+(ranged?0:1.5));if(e){H.face=Math.atan2(e.x-H.x,e.z-H.z)}ranged?SFX.bolt():SFX.swing();
 }
 function strikeNow(){
-  const c=classOf(),heavy=H.atk.combo===2,reach=(heavy?3.3:2.8)+c.reach,fx=Math.sin(H.face),fz=Math.cos(H.face),q=c.ranged;
-  if(q){shoot(H.x+fx*.7,H.z+fz*.7,H.face,q.speed,weapon().fx||q.color,stat.atk*(heavy?1.6:1),true,q.size*(heavy?1.6:1),{arrow:q.arrow,splash:q.splash&&heavy,pierce:q.arrow&&heavy,life:.8});return}
+  const c=classOf(),heavy=H.atk.combo===2,reach=atkRange()-.2+(heavy?.5:0),fx=Math.sin(H.face),fz=Math.cos(H.face),q=c.ranged;
+  if(q){const R=atkRange(),t=nearestEnemy(R),d=t?dist(H.x,H.z,t.x,t.z):R*.5,k=d<R*.25?.85:d>R*.8?.9:1.1;/* jarak ideal: seperempat sampai 80% jangkauan */
+    shoot(H.x+fx*.7,H.z+fz*.7,H.face,q.speed,weapon().fx||q.color,stat.atk*k*(heavy?1.6:1),true,q.size*(heavy?1.6:1),{arrow:q.arrow,splash:q.splash&&heavy,pierce:q.arrow&&heavy,life:R/q.speed});return}
   for(const e of enemies.slice()){if(e.dead)continue;const dx=e.x-H.x,dz=e.z-H.z,d=Math.hypot(dx,dz);
     if(d>reach+e.kind.r)continue;if(d>e.kind.r+.6&&(dx*fx+dz*fz)/d<(heavy?.25:.1))continue;
     damageEnemy(e,stat.atk*(heavy?1.7:1),dx/(d||1),dz/(d||1))}
@@ -516,7 +521,14 @@ function steer(e,want,spd,dt,r){
   if(got<spd*dt*.45){e.tries=(e.tries||0)+1;e.side=e.side||(rnd()<.5?1:-1);if(e.around>0)e.side=-e.side;e.around=Math.min(3,.35+e.tries*.25)}
   else if(!(e.around>0))e.tries=Math.max(0,(e.tries||0)-dt*2);
 }
-function updateHero(dt){
+const rangeRing=decal('#ffe9a8'),tgtRing=decal('#ff8a6a');rangeRing.material.opacity=0;tgtRing.material.opacity=0;scene.add(rangeRing,tgtRing);let ringA=0,ringT=0;
+function updateRange(dt){
+  ringT-=dt;const R=atkRange(),t=playing&&!Dun?nearestEnemy(R+(classOf().ranged?0:1.5)):null,near=playing&&enemies.some(e=>!e.dead&&dist(H.x,H.z,e.x,e.z)<R+5);
+  const want=H.hp>0&&(ringT>0||(near&&!classOf().ranged)||(t&&classOf().ranged))?.55:0;ringA+=(want-ringA)*Math.min(1,dt*8);
+  rangeRing.visible=ringA>.01;rangeRing.material.opacity=ringA;if(rangeRing.visible){if(rangeRing.userData.R!==R){rangeRing.userData.R=R;rangeRing.geometry.dispose();rangeRing.geometry=new THREE.RingGeometry(1-.16/R,1,64).rotateX(-Math.PI/2)}rangeRing.position.set(H.x,height(H.x,H.z)+.12,H.z);rangeRing.scale.setScalar(R)}
+  tgtRing.visible=!!t&&ringA>.01;if(t){tgtRing.material.opacity=.7;tgtRing.position.set(t.x,height(t.x,t.z)+.14,t.z);tgtRing.scale.setScalar(t.kind.r+.5+Math.sin(T*8)*.05)}
+}
+function updateHero(dt){updateRange(dt);
   const m=moveInput();H.inv-=dt;for(const k in H.cd)H.cd[k]=Math.max(0,H.cd[k]-dt);H.comboT-=dt;
   const busy=H.atk.t<.55&&!H.atk.spin;
   if(H.dash>0){H.dash-=dt;tryMove(H,H.dx*24*dt,H.dz*24*dt,.45);H.speed=8}
@@ -602,7 +614,7 @@ function updateFx(dt){
           if(s.splash){shockwave(s.x,s.z,s.color,2.4,.28);for(const f of enemies.slice())if(f!==e&&!f.dead&&dist(s.x,s.z,f.x,f.z)<2.2+f.kind.r)damageEnemy(f,s.dmg*.6)}
           if(!s.pierce){s.life=Math.min(s.life,0);break}}}}
     else if(dist(s.x,s.z,H.x,H.z)<.75){hurt(s.dmg);s.life=0}
-    if(s.life<=0){burst(s.x,s.y,s.z,s.color,8,3);scene.remove(s.m);shots.splice(i,1)}}
+    if(s.life<=0){burst(s.x,s.y,s.z,s.color,8,3);scene.remove(s.m);(shotPool[s.m.userData.key]||(shotPool[s.m.userData.key]=[])).push(s.m);shots.splice(i,1)}}
   for(let i=hazards.length-1;i>=0;i--){const h=hazards[i];h.t+=dt;h.a.scale.setScalar(h.r*Math.min(1,h.t/h.delay));
     if(h.t>=h.delay){if(h.t<90){burst(h.x,height(h.x,h.z)+.4,h.z,h.color,22,7);shockwave(h.x,h.z,h.color,h.r*1.15,.3);if(dist(H.x,H.z,h.x,h.z)<h.r&&h.dmg)hurt(h.dmg);shake=Math.max(shake,.25)}scene.remove(h.a,h.b);hazards.splice(i,1)}}
   for(let i=waves.length-1;i>=0;i--){const w=waves[i];w.t+=dt;const k=w.t/w.dur;w.m.scale.setScalar(.3+w.r*(1-Math.pow(1-Math.min(1,k),3)));w.m.material.opacity=1-k;if(k>=1){scene.remove(w.m);waves.splice(i,1)}}

@@ -3,19 +3,19 @@
 const WEAPONS={
   '':{name:'Senjata bawaan',desc:'Senjata awalmu.',atk:0},
   besi:{name:'Tempaan Besi',desc:'Serang +8%.',atk:.08,tint:'#eaf2ff',glow:'#2a3550',power:1,from:'Peti di ujung Hutan Kabut',chest:1},
-  akar:{name:'Tempaan Akar',desc:'Serang +15%. Menyedot 3% luka jadi darah.',atk:.15,steal:.03,tint:'#c9ffb8',glow:'#2fbf3a',power:1.2,fx:'#7dff6a',from:'Kalahkan Ratu Akar',stage:1},
-  surya:{name:'Tempaan Surya',desc:'Serang +28%. Kritis +10%.',atk:.28,crit:.1,tint:'#ffe7a8',glow:'#e89a10',power:1.3,fx:'#ffc22e',big:true,from:'Kalahkan Penjaga Batu',stage:2},
-  embun:{name:'Tempaan Embun',desc:'Serang +40%. Musuh biasa melambat.',atk:.4,slow:2,tint:'#d4f4ff',glow:'#1f9fe0',power:1.4,fx:'#7fdcff',big:true,from:'Kalahkan Ratu Salju',stage:3},
-  gerhana:{name:'Tempaan Gerhana',desc:'Serang +55%. Kritis +8%, sedot darah 2%.',atk:.55,crit:.08,steal:.02,tint:'#e6c8ff',glow:'#8a1fd0',power:1.7,fx:'#c46bff',big:true,from:'Kalahkan Raja Gerhana',stage:5},
-  abu:{name:'Tempaan Fajar Abu',desc:'Serang +75%. Kritis +12%, sedot darah 3%.',atk:.75,crit:.12,steal:.03,tint:'#ffd0b0',glow:'#ff4a12',power:1.8,fx:'#ff7a2a',big:true,from:'Kalahkan Ratu Abu',stage:10}
+  akar:{name:'Tempaan Akar',desc:'Serang +15%. Jangkauan +0,3 m. Menyedot 3% luka jadi darah.',atk:.15,rng:.3,steal:.03,tint:'#c9ffb8',glow:'#2fbf3a',power:1.2,fx:'#7dff6a',from:'Kalahkan Ratu Akar',stage:1},
+  surya:{name:'Tempaan Surya',desc:'Serang +28%. Jangkauan +0,5 m. Kritis +10%.',atk:.28,rng:.5,crit:.1,tint:'#ffe7a8',glow:'#e89a10',power:1.3,fx:'#ffc22e',big:true,from:'Kalahkan Penjaga Batu',stage:2},
+  embun:{name:'Tempaan Embun',desc:'Serang +40%. Jangkauan +0,6 m. Musuh biasa melambat.',atk:.4,rng:.6,slow:2,tint:'#d4f4ff',glow:'#1f9fe0',power:1.4,fx:'#7fdcff',big:true,from:'Kalahkan Ratu Salju',stage:3},
+  gerhana:{name:'Tempaan Gerhana',desc:'Serang +55%. Jangkauan +0,8 m. Kritis +8%, sedot darah 2%.',atk:.55,rng:.8,crit:.08,steal:.02,tint:'#e6c8ff',glow:'#8a1fd0',power:1.7,fx:'#c46bff',big:true,from:'Kalahkan Raja Gerhana',stage:5},
+  abu:{name:'Tempaan Fajar Abu',desc:'Serang +75%. Jangkauan +1 m. Kritis +12%, sedot darah 3%.',atk:.75,rng:1,crit:.12,steal:.03,tint:'#ffd0b0',glow:'#ff4a12',power:1.8,fx:'#ff7a2a',big:true,from:'Kalahkan Ratu Abu',stage:10}
 };
 const SHIELDS={
   '':{name:'Tanpa perisai tambahan',desc:'Tampilan bawaan pahlawan.'},
   bundar:{name:'Perisai Bundar',desc:'Luka diterima -8%.',guard:.08,mesh:'Round_Shield',from:'Peti di barat laut desa',chest:0},
-  duri:{name:'Perisai Duri',desc:'Luka -10%. Penyerang dekat terkena balasan.',guard:.1,reflect:.6,mesh:'Spike_Shield',from:'Peti di Tanah Gerhana barat',chest:4},
+  duri:{name:'Perisai Duri',desc:'Luka -10%. Jangkauan -0,2 m. Penyerang dekat terkena balasan.',guard:.1,rng:-.2,reflect:.6,mesh:'Spike_Shield',from:'Peti di Tanah Gerhana barat',chest:4},
   lencana:{name:'Lencana Surya',desc:'Luka -12%. Jurus pulih 10% lebih cepat.',guard:.12,cdr:.1,mesh:'Badge_Shield',tint:'#ffe7a8',glow:'#a86a08',from:'Peti di Reruntuhan Surya',chest:3},
-  menara:{name:'Perisai Menara',desc:'Luka -22%. Gerak 6% lebih lambat.',guard:.22,slow:.06,mesh:'Rectangle_Shield',from:'Peti di Puncak Beku',chest:5},
-  arang:{name:'Perisai Arang',desc:'Luka -28%. Penyerang dekat terkena balasan.',guard:.28,reflect:.8,mesh:'Spike_Shield',tint:'#ffb090',glow:'#c0320a',from:'Kalahkan Golem Lahar',stage:8}
+  menara:{name:'Perisai Menara',desc:'Luka -22%. Jangkauan -0,3 m. Gerak 6% lebih lambat.',guard:.22,rng:-.3,slow:.06,mesh:'Rectangle_Shield',from:'Peti di Puncak Beku',chest:5},
+  arang:{name:'Perisai Arang',desc:'Luka -28%. Jangkauan -0,2 m. Penyerang dekat terkena balasan.',guard:.28,rng:-.2,reflect:.8,mesh:'Spike_Shield',tint:'#ffb090',glow:'#c0320a',from:'Kalahkan Golem Lahar',stage:8}
 };
 const weapon=()=>WEAPONS[S.wpn]||WEAPONS[''],shield=()=>SHIELDS[S.shd]||SHIELDS[''];
 const ownsGear=(T,id)=>{if(!id)return true;const d=T[id];return d.chest!==undefined?S.chests.includes(d.chest):d.stage===5?!!S.done:S.main>d.stage};

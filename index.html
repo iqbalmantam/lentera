@@ -954,16 +954,16 @@ function beast(type){
 }
 /* ---------- kelas pahlawan ---------- */
 const CLASSES={
-  ksatria:{name:'Ksatria',desc:'Pedang seimbang. Tebasan ketiga paling berat.',bars:[3,3,1],hp:1,atk:1,spd:1,dur:1,reach:0,dodge:1,
+  ksatria:{name:'Ksatria',desc:'Pedang seimbang. Tebasan ketiga paling berat.',bars:[3,3,1],hp:1,atk:1,spd:1,dur:1,reach:0,range:3,dodge:1,
     s1:'Tebasan Cahaya',s2:'Sinar Lentera',
     key:'knight',blade:'1H_Sword',hide:['1H_Sword_Offhand','Rectangle_Shield','Round_Shield','Spike_Shield','2H_Sword','Knight_Helmet']},
-  barbar:{name:'Barbar',desc:'Kapak besar. Lambat, kuat, dan tahan pukul.',bars:[4,4,1],hp:1.25,atk:1.3,spd:.95,dur:1.22,reach:.45,dodge:1.15,
+  barbar:{name:'Barbar',desc:'Kapak besar. Lambat, kuat, dan tahan pukul.',bars:[4,4,1],hp:1.25,atk:1.3,spd:.95,dur:1.22,reach:.45,range:3.45,dodge:1.15,
     s1:'Pusaran Kapak',s2:'Hentakan Bumi',
     key:'barbarian',blade:'2H_Axe',tint:'#ffd9c2',hide:['1H_Axe_Offhand','Barbarian_Round_Shield','1H_Axe','Mug']},
-  penyihir:{name:'Penyihir',desc:'Menembak bola api dari jauh. Tubuhnya rapuh.',bars:[2,3,3],hp:.85,atk:.95,spd:1,dur:1.05,reach:0,dodge:1,
+  penyihir:{name:'Penyihir',desc:'Menembak bola api dari jauh. Tubuhnya rapuh.',bars:[2,3,3],hp:.85,atk:.95,spd:1,dur:1.05,reach:0,range:15,dodge:1,
     s1:'Ledakan Es',s2:'Hujan Bintang',ranged:{speed:19,color:'#ff8a3c',size:.22,splash:true},
     key:'mage',tint:'#ffc4cd',hide:['Spellbook','1H_Wand','Mage_Hat']},
-  pemanah:{name:'Pemanah',desc:'Panah cepat dan lincah. Sering berguling.',bars:[2,2,4],hp:.9,atk:.76,spd:1.08,dur:.82,reach:0,dodge:.7,
+  pemanah:{name:'Pemanah',desc:'Panah cepat dan lincah. Sering berguling.',bars:[2,2,4],hp:.9,atk:.76,spd:1.08,dur:.82,reach:0,range:18,dodge:.7,
     s1:'Hujan Panah',s2:'Panah Tembus',ranged:{speed:30,color:'#ffe9a8',size:.13,arrow:true},
     key:'hooded',tint:'#ffd89a',hide:['Knife_Offhand','2H_Crossbow','Knife','Throwable']}
 };
@@ -978,7 +978,7 @@ function pickClass(current,done,title='Pilih pahlawanmu'){
   let chosen=current||'ksatria';
   const grid=el('div',undefined,'classes'),cards={},go=btn('',()=>{closeModal();done(chosen)},'main');go.id='pickGo';
   const label=['Darah','Serang','Jarak'],info=el('p','','skills');
-  const select=id=>{chosen=id;for(const k in cards)cards[k].setAttribute('aria-pressed',k===id);const c=CLASSES[id];go.textContent='Pakai '+c.name;info.textContent='Jurus: '+c.s1+' dan '+c.s2+'.'};
+  const select=id=>{chosen=id;for(const k in cards)cards[k].setAttribute('aria-pressed',k===id);const c=CLASSES[id];go.textContent='Pakai '+c.name;info.textContent=`Jangkauan ${c.range} m`+(c.ranged?' (jarak ideal '+Math.round(c.range*.25)+' sampai '+Math.round(c.range*.8)+' m)':'')+'. Jurus: '+c.s1+' dan '+c.s2+'.'};
   for(const id in CLASSES){const c=CLASSES[id],b=btn('',()=>select(id),'class'),img=el('img');img.alt='';img.src=portrait(c.name);b.append(img,el('b',c.name),el('small',c.desc));
     c.bars.forEach((v,i)=>{const row=el('span',label[i],'meter'),bar=el('i');bar.style.setProperty('--v',v);row.setAttribute('aria-label',label[i]+' '+v+' dari 4');row.append(bar);b.append(row)});
     cards[id]=b;grid.append(b)}
@@ -989,19 +989,19 @@ function pickClass(current,done,title='Pilih pahlawanmu'){
 const WEAPONS={
   '':{name:'Senjata bawaan',desc:'Senjata awalmu.',atk:0},
   besi:{name:'Tempaan Besi',desc:'Serang +8%.',atk:.08,tint:'#eaf2ff',glow:'#2a3550',power:1,from:'Peti di ujung Hutan Kabut',chest:1},
-  akar:{name:'Tempaan Akar',desc:'Serang +15%. Menyedot 3% luka jadi darah.',atk:.15,steal:.03,tint:'#c9ffb8',glow:'#2fbf3a',power:1.2,fx:'#7dff6a',from:'Kalahkan Ratu Akar',stage:1},
-  surya:{name:'Tempaan Surya',desc:'Serang +28%. Kritis +10%.',atk:.28,crit:.1,tint:'#ffe7a8',glow:'#e89a10',power:1.3,fx:'#ffc22e',big:true,from:'Kalahkan Penjaga Batu',stage:2},
-  embun:{name:'Tempaan Embun',desc:'Serang +40%. Musuh biasa melambat.',atk:.4,slow:2,tint:'#d4f4ff',glow:'#1f9fe0',power:1.4,fx:'#7fdcff',big:true,from:'Kalahkan Ratu Salju',stage:3},
-  gerhana:{name:'Tempaan Gerhana',desc:'Serang +55%. Kritis +8%, sedot darah 2%.',atk:.55,crit:.08,steal:.02,tint:'#e6c8ff',glow:'#8a1fd0',power:1.7,fx:'#c46bff',big:true,from:'Kalahkan Raja Gerhana',stage:5},
-  abu:{name:'Tempaan Fajar Abu',desc:'Serang +75%. Kritis +12%, sedot darah 3%.',atk:.75,crit:.12,steal:.03,tint:'#ffd0b0',glow:'#ff4a12',power:1.8,fx:'#ff7a2a',big:true,from:'Kalahkan Ratu Abu',stage:10}
+  akar:{name:'Tempaan Akar',desc:'Serang +15%. Jangkauan +0,3 m. Menyedot 3% luka jadi darah.',atk:.15,rng:.3,steal:.03,tint:'#c9ffb8',glow:'#2fbf3a',power:1.2,fx:'#7dff6a',from:'Kalahkan Ratu Akar',stage:1},
+  surya:{name:'Tempaan Surya',desc:'Serang +28%. Jangkauan +0,5 m. Kritis +10%.',atk:.28,rng:.5,crit:.1,tint:'#ffe7a8',glow:'#e89a10',power:1.3,fx:'#ffc22e',big:true,from:'Kalahkan Penjaga Batu',stage:2},
+  embun:{name:'Tempaan Embun',desc:'Serang +40%. Jangkauan +0,6 m. Musuh biasa melambat.',atk:.4,rng:.6,slow:2,tint:'#d4f4ff',glow:'#1f9fe0',power:1.4,fx:'#7fdcff',big:true,from:'Kalahkan Ratu Salju',stage:3},
+  gerhana:{name:'Tempaan Gerhana',desc:'Serang +55%. Jangkauan +0,8 m. Kritis +8%, sedot darah 2%.',atk:.55,rng:.8,crit:.08,steal:.02,tint:'#e6c8ff',glow:'#8a1fd0',power:1.7,fx:'#c46bff',big:true,from:'Kalahkan Raja Gerhana',stage:5},
+  abu:{name:'Tempaan Fajar Abu',desc:'Serang +75%. Jangkauan +1 m. Kritis +12%, sedot darah 3%.',atk:.75,rng:1,crit:.12,steal:.03,tint:'#ffd0b0',glow:'#ff4a12',power:1.8,fx:'#ff7a2a',big:true,from:'Kalahkan Ratu Abu',stage:10}
 };
 const SHIELDS={
   '':{name:'Tanpa perisai tambahan',desc:'Tampilan bawaan pahlawan.'},
   bundar:{name:'Perisai Bundar',desc:'Luka diterima -8%.',guard:.08,mesh:'Round_Shield',from:'Peti di barat laut desa',chest:0},
-  duri:{name:'Perisai Duri',desc:'Luka -10%. Penyerang dekat terkena balasan.',guard:.1,reflect:.6,mesh:'Spike_Shield',from:'Peti di Tanah Gerhana barat',chest:4},
+  duri:{name:'Perisai Duri',desc:'Luka -10%. Jangkauan -0,2 m. Penyerang dekat terkena balasan.',guard:.1,rng:-.2,reflect:.6,mesh:'Spike_Shield',from:'Peti di Tanah Gerhana barat',chest:4},
   lencana:{name:'Lencana Surya',desc:'Luka -12%. Jurus pulih 10% lebih cepat.',guard:.12,cdr:.1,mesh:'Badge_Shield',tint:'#ffe7a8',glow:'#a86a08',from:'Peti di Reruntuhan Surya',chest:3},
-  menara:{name:'Perisai Menara',desc:'Luka -22%. Gerak 6% lebih lambat.',guard:.22,slow:.06,mesh:'Rectangle_Shield',from:'Peti di Puncak Beku',chest:5},
-  arang:{name:'Perisai Arang',desc:'Luka -28%. Penyerang dekat terkena balasan.',guard:.28,reflect:.8,mesh:'Spike_Shield',tint:'#ffb090',glow:'#c0320a',from:'Kalahkan Golem Lahar',stage:8}
+  menara:{name:'Perisai Menara',desc:'Luka -22%. Jangkauan -0,3 m. Gerak 6% lebih lambat.',guard:.22,rng:-.3,slow:.06,mesh:'Rectangle_Shield',from:'Peti di Puncak Beku',chest:5},
+  arang:{name:'Perisai Arang',desc:'Luka -28%. Jangkauan -0,2 m. Penyerang dekat terkena balasan.',guard:.28,rng:-.2,reflect:.8,mesh:'Spike_Shield',tint:'#ffb090',glow:'#c0320a',from:'Kalahkan Golem Lahar',stage:8}
 };
 const weapon=()=>WEAPONS[S.wpn]||WEAPONS[''],shield=()=>SHIELDS[S.shd]||SHIELDS[''];
 const ownsGear=(T,id)=>{if(!id)return true;const d=T[id];return d.chest!==undefined?S.chests.includes(d.chest):d.stage===5?!!S.done:S.main>d.stage};
@@ -1415,7 +1415,10 @@ const slashGeo=new THREE.RingGeometry(1.1,2.5,24,1,-1.15,2.3);slashGeo.rotateX(-
 const slashMat=new THREE.MeshBasicMaterial({color:C('#ffe2a0'),transparent:true,opacity:0,side:THREE.DoubleSide,blending:THREE.AdditiveBlending,depthWrite:false});
 const slash=new THREE.Mesh(slashGeo,slashMat);scene.add(slash);
 const shots=[];
-function shoot(x,z,a,speed,color,dmg,friendly,size=.28,o={}){const m=new THREE.Mesh(ICO(size,1),emissive(color,2.6));glow(color,size*7,m,.75);const y=height(x,z)+1.2;m.position.set(x,y,z);scene.add(m);
+const shotPool={};
+function shoot(x,z,a,speed,color,dmg,friendly,size=.28,o={}){const key=color+size+(o.arrow?'a':''),pool=shotPool[key]||(shotPool[key]=[]);let m=pool.pop();
+  if(!m){m=new THREE.Mesh(ICO(size,1),emissive(color,2.6));glow(color,size*7,m,.75);m.userData.key=key}
+  const y=height(x,z)+1.2;m.position.set(x,y,z);m.rotation.set(0,0,0);m.scale.set(1,1,1);scene.add(m);
   if(o.arrow){m.scale.set(.55,.55,4);m.rotation.y=a}
   shots.push({m,x,z,y,vx:Math.sin(a)*speed,vz:Math.cos(a)*speed,dmg,friendly,color,life:o.life||1.8,hit:new Set(),arrow:o.arrow,pierce:o.pierce,splash:o.splash})}
 const hazards=[];/* lingkaran bahaya bertunda */
@@ -1465,16 +1468,18 @@ function die(){
   modal('Kamu tumbang',[el('p','Lentera kecilmu membawamu pulang ke desa. '+(lost?'Kamu kehilangan '+lost+' koin.':'Koinmu aman.')),btn('Bangkit lagi',()=>{closeModal();if(Dun)dunClear();else failStage();H.x=0;H.z=7;H.hp=stat.maxHp;H.inv=2;enemies.slice().forEach(despawn);shots.forEach(s=>s.life=0);hazards.forEach(h=>h.t=99);h_dmgoff();persist()},'main')]);
 }
 function h_dmgoff(){hazards.forEach(h=>h.dmg=0)}
+const atkRange=()=>Math.max(2,classOf().range+(weapon().rng||0)+(shield().rng||0));
 function nearestEnemy(range){let best=null,bd=range;for(const e of enemies){if(e.dead)continue;const d=dist(H.x,H.z,e.x,e.z)-e.kind.r;if(d<bd){bd=d;best=e}}return best}
 function attack(){
   if(!playing||paused||cine>0)return;if(H.atk.t<.68){H.queued=true;return}
-  H.combo=H.comboT>0?(H.combo+1)%3:0;H.comboT=1;H.atk={t:0,combo:H.combo,done:false};
+  H.combo=H.comboT>0?(H.combo+1)%3:0;H.comboT=1;H.atk={t:0,combo:H.combo,done:false};ringT=1.4;
   const ranged=classOf().ranged;H.atk.cast=!!ranged;
-  const e=nearestEnemy(ranged?15:4.5);if(e){H.face=Math.atan2(e.x-H.x,e.z-H.z)}ranged?SFX.bolt():SFX.swing();
+  const e=nearestEnemy(atkRange()+(ranged?0:1.5));if(e){H.face=Math.atan2(e.x-H.x,e.z-H.z)}ranged?SFX.bolt():SFX.swing();
 }
 function strikeNow(){
-  const c=classOf(),heavy=H.atk.combo===2,reach=(heavy?3.3:2.8)+c.reach,fx=Math.sin(H.face),fz=Math.cos(H.face),q=c.ranged;
-  if(q){shoot(H.x+fx*.7,H.z+fz*.7,H.face,q.speed,weapon().fx||q.color,stat.atk*(heavy?1.6:1),true,q.size*(heavy?1.6:1),{arrow:q.arrow,splash:q.splash&&heavy,pierce:q.arrow&&heavy,life:.8});return}
+  const c=classOf(),heavy=H.atk.combo===2,reach=atkRange()-.2+(heavy?.5:0),fx=Math.sin(H.face),fz=Math.cos(H.face),q=c.ranged;
+  if(q){const R=atkRange(),t=nearestEnemy(R),d=t?dist(H.x,H.z,t.x,t.z):R*.5,k=d<R*.25?.85:d>R*.8?.9:1.1;/* jarak ideal: seperempat sampai 80% jangkauan */
+    shoot(H.x+fx*.7,H.z+fz*.7,H.face,q.speed,weapon().fx||q.color,stat.atk*k*(heavy?1.6:1),true,q.size*(heavy?1.6:1),{arrow:q.arrow,splash:q.splash&&heavy,pierce:q.arrow&&heavy,life:R/q.speed});return}
   for(const e of enemies.slice()){if(e.dead)continue;const dx=e.x-H.x,dz=e.z-H.z,d=Math.hypot(dx,dz);
     if(d>reach+e.kind.r)continue;if(d>e.kind.r+.6&&(dx*fx+dz*fz)/d<(heavy?.25:.1))continue;
     damageEnemy(e,stat.atk*(heavy?1.7:1),dx/(d||1),dz/(d||1))}
@@ -1787,7 +1792,14 @@ function steer(e,want,spd,dt,r){
   if(got<spd*dt*.45){e.tries=(e.tries||0)+1;e.side=e.side||(rnd()<.5?1:-1);if(e.around>0)e.side=-e.side;e.around=Math.min(3,.35+e.tries*.25)}
   else if(!(e.around>0))e.tries=Math.max(0,(e.tries||0)-dt*2);
 }
-function updateHero(dt){
+const rangeRing=decal('#ffe9a8'),tgtRing=decal('#ff8a6a');rangeRing.material.opacity=0;tgtRing.material.opacity=0;scene.add(rangeRing,tgtRing);let ringA=0,ringT=0;
+function updateRange(dt){
+  ringT-=dt;const R=atkRange(),t=playing&&!Dun?nearestEnemy(R+(classOf().ranged?0:1.5)):null,near=playing&&enemies.some(e=>!e.dead&&dist(H.x,H.z,e.x,e.z)<R+5);
+  const want=H.hp>0&&(ringT>0||(near&&!classOf().ranged)||(t&&classOf().ranged))?.55:0;ringA+=(want-ringA)*Math.min(1,dt*8);
+  rangeRing.visible=ringA>.01;rangeRing.material.opacity=ringA;if(rangeRing.visible){if(rangeRing.userData.R!==R){rangeRing.userData.R=R;rangeRing.geometry.dispose();rangeRing.geometry=new THREE.RingGeometry(1-.16/R,1,64).rotateX(-Math.PI/2)}rangeRing.position.set(H.x,height(H.x,H.z)+.12,H.z);rangeRing.scale.setScalar(R)}
+  tgtRing.visible=!!t&&ringA>.01;if(t){tgtRing.material.opacity=.7;tgtRing.position.set(t.x,height(t.x,t.z)+.14,t.z);tgtRing.scale.setScalar(t.kind.r+.5+Math.sin(T*8)*.05)}
+}
+function updateHero(dt){updateRange(dt);
   const m=moveInput();H.inv-=dt;for(const k in H.cd)H.cd[k]=Math.max(0,H.cd[k]-dt);H.comboT-=dt;
   const busy=H.atk.t<.55&&!H.atk.spin;
   if(H.dash>0){H.dash-=dt;tryMove(H,H.dx*24*dt,H.dz*24*dt,.45);H.speed=8}
@@ -1873,7 +1885,7 @@ function updateFx(dt){
           if(s.splash){shockwave(s.x,s.z,s.color,2.4,.28);for(const f of enemies.slice())if(f!==e&&!f.dead&&dist(s.x,s.z,f.x,f.z)<2.2+f.kind.r)damageEnemy(f,s.dmg*.6)}
           if(!s.pierce){s.life=Math.min(s.life,0);break}}}}
     else if(dist(s.x,s.z,H.x,H.z)<.75){hurt(s.dmg);s.life=0}
-    if(s.life<=0){burst(s.x,s.y,s.z,s.color,8,3);scene.remove(s.m);shots.splice(i,1)}}
+    if(s.life<=0){burst(s.x,s.y,s.z,s.color,8,3);scene.remove(s.m);(shotPool[s.m.userData.key]||(shotPool[s.m.userData.key]=[])).push(s.m);shots.splice(i,1)}}
   for(let i=hazards.length-1;i>=0;i--){const h=hazards[i];h.t+=dt;h.a.scale.setScalar(h.r*Math.min(1,h.t/h.delay));
     if(h.t>=h.delay){if(h.t<90){burst(h.x,height(h.x,h.z)+.4,h.z,h.color,22,7);shockwave(h.x,h.z,h.color,h.r*1.15,.3);if(dist(H.x,H.z,h.x,h.z)<h.r&&h.dmg)hurt(h.dmg);shake=Math.max(shake,.25)}scene.remove(h.a,h.b);hazards.splice(i,1)}}
   for(let i=waves.length-1;i>=0;i--){const w=waves[i];w.t+=dt;const k=w.t/w.dur;w.m.scale.setScalar(.3+w.r*(1-Math.pow(1-Math.min(1,k),3)));w.m.material.opacity=1-k;if(k>=1){scene.remove(w.m);waves.splice(i,1)}}
