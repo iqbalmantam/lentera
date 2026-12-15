@@ -641,7 +641,7 @@ function resize(){
   const w=$('game').clientWidth,h=$('game').clientHeight;if(!w||!h)return;
   const pr=Math.min(devicePixelRatio,TIERS[tier].pr[coarse?0:1]);
   renderer.setPixelRatio(pr);renderer.setSize(w,h,false);composer.setPixelRatio(pr);composer.setSize(w,h);
-  camera.aspect=w/h;camera.fov=w<h?56:44;camera.updateProjectionMatrix();
+  camera.aspect=w/h;camera.fov=typeof camFov==='function'?camFov():w<h?50:40;camera.updateProjectionMatrix();
 }
 /* ---------- karakter beranimasi ---------- */
 const blobTex=(()=>{const c=document.createElement('canvas');c.width=c.height=64;const x=c.getContext('2d'),g=x.createRadialGradient(32,32,4,32,32,31);g.addColorStop(0,'rgba(0,0,0,.55)');g.addColorStop(1,'rgba(0,0,0,0)');x.fillStyle=g;x.fillRect(0,0,64,64);return new THREE.CanvasTexture(c)})();
@@ -1802,6 +1802,7 @@ function settings(){
   const l=$('modal').querySelector('.list');
   l.append(btn('Suara: '+(soundOn?'menyala':'mati'),()=>{soundOn=!soundOn;savePrefs();settings()}),
     btn('Grafis: '+QNAME[quality],()=>{setQuality(QKEYS[(QKEYS.indexOf(quality)+1)%4]);settings()}),
+    btn('Jarak pandang: '+camCfg().n,()=>{camMode=camMode==='luas'?'sedang':camMode==='sedang'?'dekat':'luas';camDist=1;savePrefs();settings()}),
     btn('Penghitung FPS: '+(showFps?'tampil':'sembunyi'),()=>{showFps=!showFps;savePrefs();settings()}),
     btn('Kesulitan: '+diff().name,()=>{const k=Object.keys(DIFF);S.diff=k[(k.indexOf(S.diff||'normal')+1)%3];for(const e of enemies){const r=e.hp/e.max;e.max=e.kind.hp*diff().hp;e.hp=e.max*r}persist();settings()}),
     btn('Bakat pahlawan',talentsView),btn('Penampilan',appearanceView),btn('Lencana',badgesView),
@@ -1809,11 +1810,13 @@ function settings(){
     btn('Kembali ke desa',()=>{closeModal();dunClear();if(race)race=null;H.x=0;H.z=7;toast('Kembali ke Desa Lentera')}));
 }
 const QKEYS=['auto','tinggi','sedang','ringan'],QNAME={auto:'otomatis',tinggi:'tinggi',sedang:'sedang',ringan:'ringan'},PREF=KEY+'-pref';
-let showFps=false;
-function savePrefs(){try{localStorage.setItem(PREF,JSON.stringify({quality,showFps,soundOn,autoTier:fps.tier,autoDropped:fps.dropped}))}catch(e){}$('fps').hidden=!showFps}
+let showFps=false,camMode='luas';
+const CAMS={luas:{n:'Luas',d:[22,26],h:.88,r:.52,fov:[40,50],z:[.75,1.35]},sedang:{n:'Sedang',d:[15.5,18],h:.67,r:.74,fov:[44,56],z:[.65,1.5]},dekat:{n:'Dekat',d:[11.5,13.5],h:.6,r:.8,fov:[44,56],z:[.65,1.5]}};
+const camCfg=()=>CAMS[camMode]||CAMS.luas,camFov=()=>camCfg().fov[camera.aspect<1?1:0];
+function savePrefs(){try{localStorage.setItem(PREF,JSON.stringify({quality,showFps,camMode,soundOn,autoTier:fps.tier,autoDropped:fps.dropped}))}catch(e){}$('fps').hidden=!showFps}
 function setQuality(q){quality=q;fps.dropped=false;fps.slow=fps.calm=0;fps.wait=2;fps.tier=autoStart();applyTier(q==='auto'?fps.tier:{tinggi:0,sedang:1,ringan:2}[q]);savePrefs()}
 function loadPrefs(){let p=null;try{p=JSON.parse(localStorage.getItem(PREF))}catch(e){}
-  if(p){showFps=!!p.showFps;soundOn=p.soundOn!==false;if(QKEYS.includes(p.quality))quality=p.quality}
+  if(p){showFps=!!p.showFps;if(CAMS[p.camMode])camMode=p.camMode;soundOn=p.soundOn!==false;if(QKEYS.includes(p.quality))quality=p.quality}
   if(p&&[0,1,2].includes(p.autoTier)){fps.tier=p.autoTier;fps.dropped=!!p.autoDropped}
   applyTier(quality==='auto'?fps.tier:{tinggi:0,sedang:1,ringan:2}[quality]);$('fps').hidden=!showFps}
 
@@ -1851,8 +1854,8 @@ canvas.addEventListener('mousedown',e=>{if(e.button!==2||!playing||paused)return
 canvas.addEventListener('contextmenu',e=>e.preventDefault());
 canvas.onpointermove=e=>{const p=touches.get(e.pointerId);if(!p)return;
   if(e.pointerType==='mouse'&&press&&!press.drag){if(press.held||Math.hypot(e.clientX-press.x,e.clientY-press.y)<7)return;press.drag=true}if(touches.size===1)camYaw-=(e.clientX-p[0])*.007;touches.set(e.pointerId,[e.clientX,e.clientY]);
-  if(touches.size===2){const[a,b]=[...touches.values()],d=Math.hypot(a[0]-b[0],a[1]-b[1]);if(pinch)camDist=clamp(camDist*pinch/d,.65,1.5);pinch=d}};
-canvas.addEventListener('wheel',e=>{e.preventDefault();camDist=clamp(camDist*(1+Math.sign(e.deltaY)*.08),.65,1.5)},{passive:false});
+  if(touches.size===2){const[a,b]=[...touches.values()],d=Math.hypot(a[0]-b[0],a[1]-b[1]);if(pinch)camDist=clamp(camDist*pinch/d,camCfg().z[0],camCfg().z[1]);pinch=d}};
+canvas.addEventListener('wheel',e=>{e.preventDefault();camDist=clamp(camDist*(1+Math.sign(e.deltaY)*.08),camCfg().z[0],camCfg().z[1])},{passive:false});
 for(const[id,fn] of[['bAtk',attack],['bDodge',dodge],['bSpin',spin],['bBolt',bolt],['bPot',potion]]){
   $(id).addEventListener('pointerdown',e=>{e.preventDefault();fn()});
   $(id).addEventListener('click',e=>{if(e.detail===0)fn()});
@@ -2064,17 +2067,17 @@ function frame(now){
   if(titleMode){const a=T*.07;camPos.set(Math.sin(a)*30,14,Math.cos(a)*30);look.set(0,3,0);camera.position.copy(camPos);camera.lookAt(look);curArea='desa'}
   else{
     curArea=areaAt(H.x,H.z);
-    const big=bossNow?1.35:1,dd=(camera.aspect<1?18:15.5)*camDist*big,y=height(H.x,H.z);
-    const want=new V3(H.x+Math.sin(camYaw)*dd*.74,y+dd*.67,H.z+Math.cos(camYaw)*dd*.74);
+    const big=bossNow?1.35:1,cc=camCfg(),dd=cc.d[camera.aspect<1?1:0]*camDist*big,y=height(H.x,H.z);
+    const want=new V3(H.x+Math.sin(camYaw)*dd*cc.r,y+dd*cc.h,H.z+Math.cos(camYaw)*dd*cc.r);
     const aim=new V3(H.x,y+1.4,H.z);
     if(cine>0&&cineTarget){const t=cineTarget,ty=height(t.x,t.z);aim.set(t.x,ty+t.top*.5,t.z);const a=Math.atan2(H.x-t.x,H.z-t.z)+Math.sin(cine*.9)*.25,r=t.top*2.6+4;want.set(t.x+Math.sin(a)*r*.8,ty+t.top*1.45+4,t.z+Math.cos(a)*r*.8)}
     camPos.lerp(want,1-Math.pow(.002,dt));look.lerp(aim,1-Math.pow(.0005,dt));
-    fovKick=Math.max(0,fovKick-dt*3.5);const fov=(camera.aspect<1?56:44)+fovKick*6;if(Math.abs(camera.fov-fov)>.01){camera.fov=fov;camera.updateProjectionMatrix()}
+    fovKick=Math.max(0,fovKick-dt*3.5);const fov=camFov()+fovKick*6;if(Math.abs(camera.fov-fov)>.01){camera.fov=fov;camera.updateProjectionMatrix()}
     camera.position.copy(camPos);
     if(shake>0){shake=Math.max(0,shake-dt*2.2);if(!reduceMotion){camera.position.x+=(Math.random()-.5)*shake*.55;camera.position.y+=(Math.random()-.5)*shake*.55}}
     camera.lookAt(look);camera.updateMatrixWorld();
     if(playing&&curArea!==areaName&&!paused){areaName=curArea;if(curArea!=='bawah')toast(curArea==='abu'?'Lembah Abu':AREA[curArea].name);if(curArea==='desa'&&built('tabib')&&S.pots<3){S.pots=3;later(2.5,()=>toast('Balai Tabib mengisi ramuanmu'))}}
-    const seen=[46,40,34][tier];
+    const seen=[54,47,40][tier];
     for(const e of enemies)e.rig.g.visible=dist(e.x,e.z,H.x,H.z)<seen;
     for(const n of npcs)n.rig.g.visible=dist(n.x,n.z,H.x,H.z)<seen;
     updateHud(dt);

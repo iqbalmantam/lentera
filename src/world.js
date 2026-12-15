@@ -371,5 +371,5 @@ function resize(){
   const w=$('game').clientWidth,h=$('game').clientHeight;if(!w||!h)return;
   const pr=Math.min(devicePixelRatio,TIERS[tier].pr[coarse?0:1]);
   renderer.setPixelRatio(pr);renderer.setSize(w,h,false);composer.setPixelRatio(pr);composer.setSize(w,h);
-  camera.aspect=w/h;camera.fov=w<h?56:44;camera.updateProjectionMatrix();
+  camera.aspect=w/h;camera.fov=typeof camFov==='function'?camFov():w<h?50:40;camera.updateProjectionMatrix();
 }
