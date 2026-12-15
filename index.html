@@ -41,6 +41,7 @@ svg.i{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:2;stroke
 .bar b{position:relative;display:block;font:800 10px/11px var(--body);text-align:center;text-shadow:0 1px 2px #000;font-variant-numeric:tabular-nums}
 #hp i{background:linear-gradient(90deg,#d7304d,#ff6f7f)}
 #xp{height:8px}#xp i{background:linear-gradient(90deg,#2aa891,var(--teal))}
+#combo{align-self:flex-start;margin:2px 0 0;padding:3px 10px;border-radius:99px;background:#0009;border:1px solid #ffbf47;color:#ffd35a;font:400 15px var(--title);text-shadow:0 1px 3px #000;font-variant-numeric:tabular-nums;animation:pop .22s ease-out}
 #purse{font-size:12px;display:flex;gap:10px;text-shadow:0 1px 3px #000;font-variant-numeric:tabular-nums}
 #corner{top:10px;right:max(10px,env(safe-area-inset-right,0px));display:grid;gap:8px;justify-items:end}
 #map{width:112px;height:112px;border-radius:50%;border:2px solid var(--amber);background:#10173a;box-shadow:0 4px 18px rgba(0,0,0,.5)}
@@ -163,6 +164,7 @@ canvas.world{display:block;width:100%;max-height:44vh;object-fit:contain;border-
   <div id="hud" hidden>
     <div id="vitals"><div id="lv"><span id="lvn">1</span></div><div class="bars">
       <div class="bar" id="hp"><i></i><b></b></div><div class="bar" id="xp"><i></i></div><div id="purse"></div></div></div>
+    <div id="combo" hidden></div>
     <div id="quest"></div>
     <div id="corner"><canvas id="map" width="224" height="224" aria-label="Peta"></canvas>
       <div class="row"><button class="ico" id="bBag" aria-label="Tas dan misi"><svg class="i" viewBox="0 0 24 24"><path d="M6 8h12l1 12H5zM9 8a3 3 0 0 1 6 0"/></svg></button>
@@ -1420,7 +1422,7 @@ function shoot(x,z,a,speed,color,dmg,friendly,size=.28,o={}){const key=color+siz
   if(!m){m=new THREE.Mesh(ICO(size,1),emissive(color,2.6));glow(color,size*7,m,.75);m.userData.key=key}
   const y=height(x,z)+1.2;m.position.set(x,y,z);m.rotation.set(0,0,0);m.scale.set(1,1,1);scene.add(m);
   if(o.arrow){m.scale.set(.55,.55,4);m.rotation.y=a}
-  shots.push({m,x,z,y,vx:Math.sin(a)*speed,vz:Math.cos(a)*speed,dmg,friendly,color,life:o.life||1.8,hit:new Set(),arrow:o.arrow,pierce:o.pierce,splash:o.splash})}
+  shots.push({m,x,z,y,vx:Math.sin(a)*speed,vz:Math.cos(a)*speed,dmg,friendly,color,life:o.life||1.8,hit:new Set(),sweet:o.sweet,arrow:o.arrow,pierce:o.pierce,splash:o.splash})}
 const hazards=[];/* lingkaran bahaya bertunda */
 function hazard(x,z,r,delay,dmg,color){const a=decal(color,.28),b=decal(color);for(const m of[a,b]){m.position.set(x,height(x,z)+.18,z);scene.add(m)}b.scale.setScalar(r);hazards.push({x,z,r,delay,t:0,dmg,color,a,b})}
 
@@ -1435,12 +1437,20 @@ function damageEnemy(e,amount,kx=0,kz=0){
   if(weapon().slow&&!e.kind.boss)e.slow=weapon().slow;
   if(e.hp<=0)killEnemy(e);
 }
+let combo=0,comboT=0;
+function addCombo(e){
+  if(e.tag==='dun'&&false)return;combo++;comboT=5;const n=combo;
+  if(n>=3)floatText(H.x,height(H.x,H.z)+2.9,H.z,'Combo x'+n,n>=10?'#ffbf47':'#ffffff');
+  if(n===5||n===10||n%10===0){const b=n*3;S.gold+=b;floatText(H.x,height(H.x,H.z)+3.5,H.z,'+'+b+' koin bonus','#ffd35a');SFX.quest&&SFX.pick&&SFX.pick();burst(H.x,height(H.x,H.z)+1.5,H.z,'#ffd35a',18,6)}
+}
 function killEnemy(e){
   e.dead=.001;e.bar.visible=false;if(e.decal){scene.remove(e.decal);e.decal=null}
   burst(e.x,height(e.x,e.z)+1,e.z,e.kind.color,e.kind.boss?70:20,e.kind.boss?10:5);
-  const loot=Math.round(e.kind.gold*(built('tugu')?1.2:1)*(1+.4*boon('harta')));S.gold+=loot;floatText(e.x,height(e.x,e.z)+1.2,e.z,'+'+loot+' koin','#ffd35a');gainXp(e.kind.xp);
+  const loot=Math.round(e.kind.gold*(built('tugu')?1.2:1)*(1+.4*boon('harta')));S.gold+=loot;floatText(e.x,height(e.x,e.z)+1.2,e.z,'+'+loot+' koin','#ffd35a');addCombo(e);gainXp(Math.round(e.kind.xp*(1+Math.min(.3,(combo-1)*.03))));
   if(Math.random()<.07){S.pots++;floatText(e.x,height(e.x,e.z)+2,e.z,'+1 ramuan','#52e3c6')}
-  if(e.kind.boss){bossNow=null;SFX.boom();shake=1;shockwave(e.x,e.z,e.kind.color,14,1)}
+  if(e.kind.boss){bossNow=null;SFX.boom();shake=1;shockwave(e.x,e.z,e.kind.color,14,1);
+    hitStop=.9;fovKick=2.2;/* gerak lambat singkat dan hujan koin */
+    for(let i=0;i<5;i++)later(.15+i*.22,()=>{burst(e.x+rr(-2,2),height(e.x,e.z)+3,e.z+rr(-2,2),'#ffd35a',26,9);if(i%2===0)SFX.pick&&SFX.pick()})}
   onKill(e);
 }
 function gainXp(n){
@@ -1458,7 +1468,7 @@ function choosePerk(){
 }
 function hurt(dmg,from){
   if(H.inv>0||H.hp<=0||paused)return;
-  const d=Math.max(1,Math.round(dmg*diff().dmg*(1-Math.min(.4,S.armUp*.07))*(1-(shield().guard||0))));H.hp-=d;H.inv=.55;shake=Math.max(shake,.4);hitStop=Math.max(hitStop,.07);buzz(45);SFX.hurt();
+  const d=Math.max(1,Math.round(dmg*diff().dmg*(1-Math.min(.4,S.armUp*.07))*(1-(shield().guard||0))));H.hp-=d;H.inv=.55;if(combo>=3)toast('Combo x'+combo+' putus');combo=0;shake=Math.max(shake,.4);hitStop=Math.max(hitStop,.07);buzz(45);SFX.hurt();
   if(from&&shield().reflect&&!from.dead)damageEnemy(from,stat.atk*shield().reflect);
   floatText(H.x,height(H.x,H.z)+2.2,H.z,'-'+d,'#ff5d73');$('hurt').style.opacity=.7;setTimeout(()=>$('hurt').style.opacity=0,140);
   if(H.hp<=0)die();
@@ -1479,7 +1489,7 @@ function attack(){
 function strikeNow(){
   const c=classOf(),heavy=H.atk.combo===2,reach=atkRange()-.2+(heavy?.5:0),fx=Math.sin(H.face),fz=Math.cos(H.face),q=c.ranged;
   if(q){const R=atkRange(),t=nearestEnemy(R),d=t?dist(H.x,H.z,t.x,t.z):R*.5,k=d<R*.25?.85:d>R*.8?.9:1.1;/* jarak ideal: seperempat sampai 80% jangkauan */
-    shoot(H.x+fx*.7,H.z+fz*.7,H.face,q.speed,weapon().fx||q.color,stat.atk*k*(heavy?1.6:1),true,q.size*(heavy?1.6:1),{arrow:q.arrow,splash:q.splash&&heavy,pierce:q.arrow&&heavy,life:R/q.speed});return}
+    shoot(H.x+fx*.7,H.z+fz*.7,H.face,q.speed,weapon().fx||q.color,stat.atk*k*(heavy?1.6:1),true,q.size*(heavy?1.6:1),{sweet:k>1,arrow:q.arrow,splash:q.splash&&heavy,pierce:q.arrow&&heavy,life:R/q.speed});return}
   for(const e of enemies.slice()){if(e.dead)continue;const dx=e.x-H.x,dz=e.z-H.z,d=Math.hypot(dx,dz);
     if(d>reach+e.kind.r)continue;if(d>e.kind.r+.6&&(dx*fx+dz*fz)/d<(heavy?.25:.1))continue;
     damageEnemy(e,stat.atk*(heavy?1.7:1),dx/(d||1),dz/(d||1))}
@@ -1794,9 +1804,11 @@ function steer(e,want,spd,dt,r){
 }
 const rangeRing=decal('#ffe9a8'),tgtRing=decal('#ff8a6a');rangeRing.material.opacity=0;tgtRing.material.opacity=0;scene.add(rangeRing,tgtRing);let ringA=0,ringT=0;
 function updateRange(dt){
+  if(comboT>0){comboT-=dt;if(comboT<=0)combo=0}
+  const cb=$('combo');if(cb){const on=combo>=2,txt='Combo x'+combo;if(cb.hidden===on)cb.hidden=!on;if(on&&cb.textContent!==txt)cb.textContent=txt}
   ringT-=dt;const R=atkRange(),t=playing&&!Dun?nearestEnemy(R+(classOf().ranged?0:1.5)):null,near=playing&&enemies.some(e=>!e.dead&&dist(H.x,H.z,e.x,e.z)<R+5);
   const want=H.hp>0&&(ringT>0||(near&&!classOf().ranged)||(t&&classOf().ranged))?.55:0;ringA+=(want-ringA)*Math.min(1,dt*8);
-  rangeRing.visible=ringA>.01;rangeRing.material.opacity=ringA;if(rangeRing.visible){if(rangeRing.userData.R!==R){rangeRing.userData.R=R;rangeRing.geometry.dispose();rangeRing.geometry=new THREE.RingGeometry(1-.16/R,1,64).rotateX(-Math.PI/2)}rangeRing.position.set(H.x,height(H.x,H.z)+.12,H.z);rangeRing.scale.setScalar(R)}
+  rangeRing.visible=ringA>.01;rangeRing.material.opacity=ringA;{const rg=classOf().ranged&&t,dd=rg?dist(H.x,H.z,t.x,t.z):0;rangeRing.material.color.set(rg&&dd>=R*.25&&dd<=R*.8?'#9dff8a':'#ffe9a8')}if(rangeRing.visible){if(rangeRing.userData.R!==R){rangeRing.userData.R=R;rangeRing.geometry.dispose();rangeRing.geometry=new THREE.RingGeometry(1-.16/R,1,64).rotateX(-Math.PI/2)}rangeRing.position.set(H.x,height(H.x,H.z)+.12,H.z);rangeRing.scale.setScalar(R)}
   tgtRing.visible=!!t&&ringA>.01;if(t){tgtRing.material.opacity=.7;tgtRing.position.set(t.x,height(t.x,t.z)+.14,t.z);tgtRing.scale.setScalar(t.kind.r+.5+Math.sin(T*8)*.05)}
 }
 function updateHero(dt){updateRange(dt);
@@ -1881,7 +1893,7 @@ function updateFx(dt){
   for(let i=shots.length-1;i>=0;i--){const s=shots[i];s.life-=dt;s.x+=s.vx*dt;s.z+=s.vz*dt;s.y=lerp(s.y,height(s.x,s.z)+1.2,dt*8);s.m.position.set(s.x,s.y,s.z);if(!s.arrow)s.m.rotation.x+=dt*9;
     if(Math.random()<dt*22)burst(s.x,s.y,s.z,s.color,1,1);
     if(Dun&&!dunCell(s.x,s.z))s.life=0;
-    if(s.friendly){for(const e of enemies){if(e.dead||s.hit.has(e))continue;if(dist(s.x,s.z,e.x,e.z)<e.kind.r+.55){s.hit.add(e);damageEnemy(e,s.dmg,s.vx/40,s.vz/40);
+    if(s.friendly){for(const e of enemies){if(e.dead||s.hit.has(e))continue;if(dist(s.x,s.z,e.x,e.z)<e.kind.r+.55){s.hit.add(e);{damageEnemy(e,s.dmg,s.vx/40,s.vz/40);if(s.sweet)floatText(e.x,height(e.x,e.z)+e.top+.4,e.z,'Tepat!','#9dff8a')}
           if(s.splash){shockwave(s.x,s.z,s.color,2.4,.28);for(const f of enemies.slice())if(f!==e&&!f.dead&&dist(s.x,s.z,f.x,f.z)<2.2+f.kind.r)damageEnemy(f,s.dmg*.6)}
           if(!s.pierce){s.life=Math.min(s.life,0);break}}}}
     else if(dist(s.x,s.z,H.x,H.z)<.75){hurt(s.dmg);s.life=0}

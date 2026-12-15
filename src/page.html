@@ -26,6 +26,7 @@ svg.i{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:2;stroke
 .bar b{position:relative;display:block;font:800 10px/11px var(--body);text-align:center;text-shadow:0 1px 2px #000;font-variant-numeric:tabular-nums}
 #hp i{background:linear-gradient(90deg,#d7304d,#ff6f7f)}
 #xp{height:8px}#xp i{background:linear-gradient(90deg,#2aa891,var(--teal))}
+#combo{align-self:flex-start;margin:2px 0 0;padding:3px 10px;border-radius:99px;background:#0009;border:1px solid #ffbf47;color:#ffd35a;font:400 15px var(--title);text-shadow:0 1px 3px #000;font-variant-numeric:tabular-nums;animation:pop .22s ease-out}
 #purse{font-size:12px;display:flex;gap:10px;text-shadow:0 1px 3px #000;font-variant-numeric:tabular-nums}
 #corner{top:10px;right:max(10px,env(safe-area-inset-right,0px));display:grid;gap:8px;justify-items:end}
 #map{width:112px;height:112px;border-radius:50%;border:2px solid var(--amber);background:#10173a;box-shadow:0 4px 18px rgba(0,0,0,.5)}
@@ -148,6 +149,7 @@ canvas.world{display:block;width:100%;max-height:44vh;object-fit:contain;border-
   <div id="hud" hidden>
     <div id="vitals"><div id="lv"><span id="lvn">1</span></div><div class="bars">
       <div class="bar" id="hp"><i></i><b></b></div><div class="bar" id="xp"><i></i></div><div id="purse"></div></div></div>
+    <div id="combo" hidden></div>
     <div id="quest"></div>
     <div id="corner"><canvas id="map" width="224" height="224" aria-label="Peta"></canvas>
       <div class="row"><button class="ico" id="bBag" aria-label="Tas dan misi"><svg class="i" viewBox="0 0 24 24"><path d="M6 8h12l1 12H5zM9 8a3 3 0 0 1 6 0"/></svg></button>
