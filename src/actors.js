@@ -123,6 +123,7 @@ const KIND={
 };
 function creature(type){
   const k=KIND[type];
+  if(k.make)return k.make();
   if(k.rig==='knight')return character('warrior',{tint:'#8f7ac0',eyes:'#c04dff',weapon:'1H_Sword',weaponTint:'#b9a6e8'});
   if(k.rig==='beetle')return character('minion',{tint:'#e8c493',eyes:'#ffb545',scale:.92});
   if(k.rig==='ghost')return character('smage',{tint:'#a9dcff',eyes:'#ffffff'});

@@ -25,9 +25,14 @@ const PATHS=['hutan','ruin','salju','gerhana'].map(k=>[AREA.desa,AREA[k]]);
 function segDist(x,z,a,b){const dx=b.x-a.x,dz=b.z-a.z,t=clamp(((x-a.x)*dx+(z-a.z)*dz)/(dx*dx+dz*dz),0,1);return Math.hypot(x-a.x-dx*t,z-a.z-dz*t)}
 const pathDist=(x,z)=>Math.min(...PATHS.map(p=>segDist(x+Math.sin(z*.13)*2,z+Math.sin(x*.11)*2,p[0],p[1])));
 const POND={x:-15,z:19,r:7};
-function areaAt(x,z){if(x>300)return'bawah';let best='desa',bv=1e9;for(const k in AREA){const a=AREA[k],v=dist(x,z,a.x,a.z)/a.r;if(v<bv){bv=v;best=k}}return best}
+/* Lembah Abu (bab 2): daratan sendiri jauh di barat */
+const AX=-400,ABU_AT={x:11,z:2.2};
+const LAVA=[[-14,24,4.5],[15,-2,5.5],[-24,-24,6.5],[9,31,3.5],[-42,20,5],[41,-10,3.5],[14,-33,3.5],[-12,6,3]].map(([x,z,r])=>[AX+x,z,r]);
+const abuOK=(x,z)=>Math.hypot(x-AX,z)<56&&LAVA.every(l=>Math.hypot(x-l[0],z-l[1])>l[2]+.35);
+function areaAt(x,z){if(x>300)return'bawah';if(x<-300)return'abu';let best='desa',bv=1e9;for(const k in AREA){const a=AREA[k],v=dist(x,z,a.x,a.z)/a.r;if(v<bv){bv=v;best=k}}return best}
 function height(x,z){
   if(x>300)return 0;/* ruang bawah tanah */
+  if(x<-300)return .2+(noise(x*.09,z*.09)-.5)*.7;
   let h=(fbm(x*.045+9,z*.045+3)-.45)*5.5;
   const flat=Math.max(1-smooth(17,30,Math.hypot(x,z)),1-smooth(3,10,pathDist(x,z)),
     1-smooth(14,24,dist(x,z,AREA.gerhana.x,AREA.gerhana.z)),1-smooth(12,22,dist(x,z,62,6)));
@@ -37,7 +42,7 @@ function height(x,z){
   const edge=Math.hypot(x,z)+(noise(x*.06,z*.06)-.5)*14;
   return lerp(h,-5,smooth(96,112,edge));
 }
-const walkable=(x,z)=>x>300?dunOK(x,z):height(x,z)>-.75&&Math.hypot(x,z)<103;
+const walkable=(x,z)=>x>300?dunOK(x,z):x<-300?abuOK(x,z):height(x,z)>-.75&&Math.hypot(x,z)<103;
 
 /* ---------- renderer ---------- */
 const canvas=$('c');
@@ -301,18 +306,18 @@ const motes=(()=>{const N=coarse?220:420,g=new THREE.BufferGeometry(),a=new Floa
   const m=new THREE.PointsMaterial({map:glowTex,size:.3,transparent:true,blending:THREE.AdditiveBlending,depthWrite:false,color:0xfff0b0});
   const p=new THREE.Points(g,m);p.frustumCulled=false;scene.add(p);return{p,a,seed,m,N}})();
 function updateMotes(t,cx,cz,area){sky.position.copy(camera.position);sky.visible=area!=='bawah';
-  const snow=area==='salju';motes.m.color.set(snow?0xffffff:area==='gerhana'?0xc77dff:area==='hutan'?0x8dffd0:area==='ruin'?0xffcf7a:0xfff0b0);
+  const snow=area==='salju',ember=area==='abu';motes.m.color.set(ember?0xff7a2a:snow?0xffffff:area==='gerhana'?0xc77dff:area==='hutan'?0x8dffd0:area==='ruin'?0xffcf7a:0xfff0b0);
   motes.m.size=snow?.22:.3;
   motes.seed.forEach((s,i)=>{const wrap=(v,c)=>((v-c+24)%48+48)%48-24+c;
     const x=wrap(s[0]+Math.sin(t*.4+s[3])*1.5,cx),z=wrap(s[2]+Math.cos(t*.3+s[3])*1.5,cz);
-    const y=snow?((s[1]-t*1.3)%9+9)%9:s[1]*.6+Math.sin(t+s[3])*.4;
+    const y=snow?((s[1]-t*1.3)%9+9)%9:ember?(s[1]+t*.8)%9:s[1]*.6+Math.sin(t+s[3])*.4;
     motes.a.set([x,height(x,z)+y,z],i*3)});
   motes.p.geometry.attributes.position.needsUpdate=true;
 }
 
 /* ---------- suasana menurut wilayah dan kemajuan ---------- */
 const MOOD={desa:['#4b7fd8','#bcd8ef','#ffe0ae',1.25,0],hutan:['#1f5f78','#79bda3','#d6ffd0',.95,.25],ruin:['#6a7fd0','#d9a874','#ffc478',1.08,0],
-  salju:['#2a4a9a','#88a6d8','#cfdcff',.72,.4],bawah:['#0d0a20','#241c44','#ffd9a8',.8,.8],gerhana:['#0e0826','#3f2462','#c06bff',.55,1]};
+  salju:['#2a4a9a','#88a6d8','#cfdcff',.72,.4],bawah:['#0d0a20','#241c44','#ffd9a8',.8,.8],gerhana:['#0e0826','#3f2462','#c06bff',.55,1],abu:['#24070f','#7a2a1c','#ffb080',1.15,.35]};
 const mood={top:C('#4b7fd8'),mid:C('#bcd8ef'),sun:C('#ffe0ae'),int:1.2,night:0};
 function updateMood(area,progress,dt,force){
   const m=MOOD[area],gloom=force!==undefined?force:clamp(1-progress,0,1),k=Math.min(1,dt*1.2);
