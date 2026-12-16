@@ -189,7 +189,7 @@ function killEnemy(e){
   onKill(e);
 }
 function gainXp(n){
-  if(petBonus('kunang'))n=Math.round(n*1.15);
+  if(petBonus('kunang'))n=Math.round(n*1.15);if(built('lonceng'))n=Math.round(n*1.1);
   S.xp+=n;let up=0;while(S.xp>=stat.need){S.xp-=stat.need;S.lvl++;up++}
   if(up){H.hp=stat.maxHp;SFX.level();shockwave(H.x,H.z,'#ffd35a',6,.7);burst(H.x,height(H.x,H.z)+1,H.z,'#ffd35a',40,6);pendingPerks+=up;if(S.lvl-up<2&&S.lvl>=2)toast('Jurus baru: '+classOf().s1,3200)}
 }
@@ -232,7 +232,7 @@ const badgeCount=()=>BADGES.filter(b=>S.badges[b[0]]).length;
 const rankName=()=>RANKS.filter(r=>badgeCount()>=r[0]).pop()[1];
 let badgeT=0;
 function checkBadges(dt){
-  badgeT-=dt;if(badgeT>0||!playing||S.done===undefined)return;badgeT=1.5;S.used[S.cls]=1;
+  badgeT-=dt;if(badgeT>0||!playing||S.done===undefined)return;badgeT=1.5;S.used[S.cls]=1;syncVillage();
   for(const b of BADGES)if(!S.badges[b[0]]&&b[3]()){S.badges[b[0]]=1;S.gold+=60;toast('Lencana: '+b[1]+'  (+60 koin)',3800);SFX.quest&&SFX.quest();persist()}
 }
 function badgesView(){
@@ -276,7 +276,7 @@ const TALENTS={
 const talentPool=()=>(TALENTS[S.cls]||TALENTS.ksatria).filter(t=>tal(t[0])<3);
 const idealBand=()=>[.25-.08*tal('ideal'),.8+.06*tal('ideal')];
 function choosePerk(){
-  const tp=talentPool().sort(()=>Math.random()-.5)[0],pool=PERKS.slice().sort(()=>Math.random()-.5).slice(0,tp?2:3);
+  const tp=talentPool().sort(()=>Math.random()-.5)[0],pool=PERKS.slice().sort(()=>Math.random()-.5).slice(0,(tp?2:3)+(built('perpus')?1:0));
   if(tp)pool.push(['t_'+tp[0],'Bakat: '+tp[1]+(tal(tp[0])?' '+(tal(tp[0])+1):''),tp[2]]);
   modal('Naik ke level '+S.lvl,[el('p','Pilih satu berkah.'),Object.assign(el('div',undefined,'list'),{}),...[]]);
   const list=$('modal').querySelector('.list');
@@ -457,9 +457,9 @@ function accept(id){S.side[id]={state:1,n:0};SFX.quest();toast('Misi baru: '+SID
 function turnIn(id,xp,gold,extra){S.side[id].state=2;S.gold+=gold;extra&&extra();SFX.quest();banner('Misi sampingan selesai',SIDE[id].t,'+'+xp+' XP   +'+gold+' koin');gainXp(xp);persist()}
 
 function shop(){
-  const rows=[['Ramuan penyembuh',`Pulihkan setengah darah. Kamu punya ${S.pots}.`,25,()=>S.pots++,true],
-    ['Asah pedang',`Serang +6. Tingkat ${S.atkUp}/5.`,60+S.atkUp*60,()=>S.atkUp++,S.atkUp<5],
-    ['Tempa zirah',`Darah +30, luka berkurang. Tingkat ${S.armUp}/5.`,70+S.armUp*60,()=>S.armUp++,S.armUp<5]];
+  const disc=built('pasar')?.85:1,rows=[['Ramuan penyembuh',`Pulihkan setengah darah. Kamu punya ${S.pots}.`,Math.round(25*disc),()=>S.pots++,true],
+    ['Asah pedang',`Serang +6. Tingkat ${S.atkUp}/5.`,Math.round((60+S.atkUp*60)*disc),()=>S.atkUp++,S.atkUp<5],
+    ['Tempa zirah',`Darah +30, luka berkurang. Tingkat ${S.armUp}/5.`,Math.round((70+S.armUp*60)*disc),()=>S.armUp++,S.armUp<5]];
   const list=el('div',undefined,'list');
   rows.forEach(([n,d,price,buy,ok])=>{const r=el('div',undefined,'item'),l=el('div');l.append(el('b',n),el('small',d));const b=btn(ok?price+' koin':'Maksimal',()=>{S.gold-=price;buy();SFX.coin();persist();shop()},'main');b.disabled=!ok||S.gold<price;r.append(l,b);list.append(r)});
   modal('Bengkel Pak Bram',[el('p','Koinmu: '+S.gold),list,el('p',''),btn('Tutup',closeModal)]);
@@ -831,7 +831,7 @@ function frame(now){
     camera.position.copy(camPos);
     if(shake>0){shake=Math.max(0,shake-dt*2.2);if(!reduceMotion){camera.position.x+=(Math.random()-.5)*shake*.55;camera.position.y+=(Math.random()-.5)*shake*.55}}
     camera.lookAt(look);camera.updateMatrixWorld();
-    if(playing&&curArea!==areaName&&!paused){areaName=curArea;if(curArea!=='bawah')toast(curArea==='abu'?'Lembah Abu':AREA[curArea].name);if(curArea==='desa'&&built('tabib')&&S.pots<3){S.pots=3;later(2.5,()=>toast('Balai Tabib mengisi ramuanmu'))}}
+    if(playing&&curArea!==areaName&&!paused){areaName=curArea;if(curArea!=='bawah')toast(curArea==='abu'?'Lembah Abu':AREA[curArea].name);if(curArea==='desa'&&built('tabib')&&S.pots<(built('kebun')?5:3)){S.pots=built('kebun')?5:3;later(2.5,()=>toast('Balai Tabib mengisi ramuanmu'))}}
     const seen=[54,47,40][tier];
     for(const e of enemies)e.rig.g.visible=dist(e.x,e.z,H.x,H.z)<seen;
     for(const n of npcs)n.rig.g.visible=dist(n.x,n.z,H.x,H.z)<seen;
