@@ -1,7 +1,7 @@
 CDN='https://cdn.jsdelivr.net/npm/three@0.147.0/'
 libs=['build/three.min.js','examples/js/loaders/GLTFLoader.js','examples/js/utils/SkeletonUtils.js','examples/js/shaders/CopyShader.js','examples/js/shaders/LuminosityHighPassShader.js','examples/js/postprocessing/EffectComposer.js','examples/js/postprocessing/RenderPass.js','examples/js/postprocessing/ShaderPass.js','examples/js/postprocessing/UnrealBloomPass.js']
 page=open('src/page.html').read()
-js=''.join(open('src/%s.js'%n).read() for n in ['world','chars','actors','beasts','heroes','gear','pet','village','dungeon','game','ui','bab2'])
+js=''.join(open('src/%s.js'%n).read() for n in ['world','chars','actors','beasts','heroes','gear','pet','village','dungeon','game','ui','bab2','bab3'])
 js=js.replace('/* ---------- wilayah ---------- */','/* ---------- wilayah ---------- */',1)
 # models.js harus ada setelah scene dan height(), sebelum dipakai membangun dunia
 mark='/* ---------- medan ---------- */'

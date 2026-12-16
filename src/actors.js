@@ -2,7 +2,8 @@
 let AC=null,master=null,verb=null,soundOn=true,windGain=null,noiseBuf=null,rainHi=null,rainMid=null,voices=0,lastThunder=0;
 const SONG={desa:{root:220,chords:[[0,4,7],[-3,0,4],[5,9,12],[7,11,14]]},hutan:{root:196,chords:[[0,3,7],[-2,2,5],[3,7,10],[0,3,7]]},
   ruin:{root:207.65,chords:[[0,4,7],[1,5,8],[0,4,7],[-2,1,5]]},salju:{root:246.94,chords:[[0,3,7],[-4,0,3],[3,7,10],[-2,2,5]]},gerhana:{root:146.83,chords:[[0,3,6],[1,4,8],[-1,3,6],[0,3,7]]},
-  abu:{root:130.81,chords:[[0,1,7],[-2,3,7],[0,3,6],[-4,1,5]]},bawah:{root:110,chords:[[0,3,7],[-2,2,5],[-4,0,3],[-5,-1,2]]}};
+  abu:{root:130.81,chords:[[0,1,7],[-2,3,7],[0,3,6],[-4,1,5]]},bawah:{root:110,chords:[[0,3,7],[-2,2,5],[-4,0,3],[-5,-1,2]]},
+  kubur:{root:98,chords:[[0,3,6],[1,4,7],[0,3,6],[-1,2,5]]},mistis:{root:116.54,chords:[[0,2,7],[-1,3,8],[0,3,7],[1,5,8]]}};
 const semi=(f,n)=>f*Math.pow(2,n/12);
 function audioStart(){
   if(AC){AC.resume&&AC.resume();return}
@@ -20,7 +21,7 @@ function audioStart(){
     setInterval(()=>{if(document.hidden||AC.state!=='running')return;
       const area=typeof curArea==='string'?curArea:'desa',song=SONG[area]||SONG.gerhana,boss=typeof bossNow!=='undefined'&&!!bossNow,fight=boss||(typeof inFight!=='undefined'&&inFight);
       const rk=typeof wx!=='undefined'?wx.k:0,fk=typeof wx!=='undefined'?(wx.f||0):0,nk=typeof nightK!=='undefined'?nightK:0,now=AC.currentTime;
-      windGain.gain.setTargetAtTime(soundOn?({salju:.09,gerhana:.07,ruin:.035,hutan:.025,desa:.012,abu:.06,bawah:.03}[area]||0)*(1+fk*.8+rk*.5):0,now,1);
+      windGain.gain.setTargetAtTime(soundOn?({salju:.09,gerhana:.07,ruin:.035,hutan:.025,desa:.012,abu:.06,bawah:.03,kubur:.08,mistis:.1}[area]||0)*(1+fk*.8+rk*.5):0,now,1);
       rainHi.gain.setTargetAtTime(soundOn?rk*.05:0,now,1.2);rainMid.gain.setTargetAtTime(soundOn?rk*.07:0,now,1.2);
       if(!soundOn)return;
       if(rk>.7&&step%8===0&&Math.random()<.18&&now-lastThunder>14){lastThunder=now;tone(52,2.4,'sawtooth',.16,.35,.5,.8);hiss(2,.14,260)}

@@ -2,7 +2,7 @@
 /* ================= BAB 2: LEMBAH ABU ================= */
 /* wilayah terpisah di barat jauh (x = AX), dicapai lewat Gerbang Abu di desa */
 const ABU_GATE={x:ABU_AT.x,z:ABU_AT.z},ABU_BACK={x:AX,z:47};
-const inAbu=()=>H.x<-300;
+const inAbu=()=>H.x<-300&&H.x>-600;
 
 /* ---------- makhluk ---------- */
 const tinted=(type,color)=>()=>{const r=beast(type);r.mat.color.set(color);return r};
@@ -106,7 +106,7 @@ Object.assign(SIDE,{
 });
 const BLOOMS=[[-30,18],[-40,-14],[26,30],[44,-4],[-14,-34]].map(([x,z])=>[AX+x,z]);
 const bloomParts=[P(CYL(.04,.06,.5,5),'#5a3a30',0,.25,0),P(ICO(.22,0),'#ffb13b',0,.56,0,{s:[1,.7,1]}),...[0,1,2,3,4].map(i=>P(CONE(.1,.34,4),'#ff5a2a',Math.cos(i*1.256)*.25,.52,Math.sin(i*1.256)*.25,{rz:Math.cos(i*1.256)*-1.35,rx:Math.sin(i*1.256)*1.35}))];
-function abuItems(){clearTag('bloom');const s=S.side.bunga;if(s&&s.state===1)BLOOMS.slice(s.n).forEach(([x,z])=>item('bloom',x,z,bloomParts,'#ff8a3a',{auto:true}))}
+function abuItems(){clearTag('bloom');const s=S.side.bunga;if(s&&s.state===1)BLOOMS.slice(s.n).forEach(([x,z])=>item('bloom',x,z,bloomParts,'#ff8a3a',{auto:true,pick:it=>{const s=S.side.bunga;if(s&&s.state===1&&s.n<5){s.n++;floatText(it.x,height(it.x,it.z)+1.6,it.z,'Bunga '+s.n,'#ffffff')}}}))}
 
 function abuSetup(){
   const p=S.prog&&S.prog.main===S.main?S.prog:null;

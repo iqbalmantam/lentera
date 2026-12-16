@@ -34,7 +34,7 @@ function persist(){
 }
 const valid=s=>s&&s.v===1&&typeof s.lvl==='number';
 function offerContinue(){$('bCont').hidden=!saved;const ch=$('chapter');ch.hidden=!saved;/* MAIN lengkap setelah bab 2 dimuat */
-  if(saved)ch.textContent=saved.main>10?'Lembah Abu sudah tenang.':saved.main>=6?'Bab 2: '+(MAIN[saved.main]||{t:'Lembah Abu'}).t:'Bab 1: '+MAIN[saved.main].t;if(saved){$('bCont').textContent='Lanjutkan (level '+saved.lvl+')';$('bNew').className='';$('bCont').className='main';$('bNew').textContent='Mulai dari awal'}}
+  if(saved)ch.textContent=saved.main>17?'Kuburan dan kabut sudah tenang.':saved.main>=11?'Bab 3: '+(MAIN[saved.main]||{t:'Kuburan Tua'}).t:saved.main>10?'Lembah Abu sudah tenang.':saved.main>=6?'Bab 2: '+(MAIN[saved.main]||{t:'Lembah Abu'}).t:'Bab 1: '+MAIN[saved.main].t;if(saved){$('bCont').textContent='Lanjutkan (level '+saved.lvl+')';$('bNew').className='';$('bCont').className='main';$('bNew').textContent='Mulai dari awal'}}
 try{const s=JSON.parse(localStorage.getItem(KEY));if(valid(s))saved=s}catch(e){}
 (async()=>{try{if(!window.claude)return;const[db,user]=await Promise.all([claude.use('db'),claude.use('user')]);if(!db||!user)return;
   const r=db.doc('data/users/'+await user.id()+'/save'),snap=await r.get();dbRef=r;
@@ -242,7 +242,7 @@ function badgesView(){
 }
 /* ---------- arena bos: lawan ulang bos yang sudah dikalahkan ---------- */
 const ARENA_TIERS=[['Tingkat I',1.5,1.1],['Tingkat II',2.2,1.25],['Tingkat III',3,1.45]];
-const ARENA_BOSSES=[['akar',()=>S.main>1],['batu',()=>S.main>2],['ratu',()=>S.main>3],['raja',()=>S.main>5],['lahar',()=>S.main>8],['panglima',()=>S.main>9],['ratuabu',()=>S.main>10]];
+const ARENA_BOSSES=[['akar',()=>S.main>1],['batu',()=>S.main>2],['ratu',()=>S.main>3],['raja',()=>S.main>5],['lahar',()=>S.main>8],['panglima',()=>S.main>9],['ratuabu',()=>S.main>10],['ksatriatulang',()=>S.main>14],['dewibayang',()=>S.main>17]];
 function arenaView(){
   const open=ARENA_BOSSES.filter(b=>b[1]()),out=dist(H.x,H.z,0,0)>=26&&!Dun&&!bossNow&&!R.wave&&!race;
   modal('Arena bos',[el('p',open.length?'Lawan ulang bos yang sudah kamu kalahkan dengan darah dan serangan lebih besar. Tidak ada koin yang hilang kalau tumbang, tetapi hadiahnya lebih kecil dari pertarungan cerita.':'Kalahkan bos pertama dulu untuk membuka arena.','hint'),
@@ -378,7 +378,7 @@ function setupStage(){
     if(S.main===2){R.boss=p.boss;brazierStep=p.boss?4:p.br;for(let i=0;i<brazierStep;i++){const b=braziers[BR_ORDER[i]];b.lit=true;b.f.visible=true}}
     if(S.main===3&&child){R.found=p.found;R.home=p.home;R.boss=p.boss||p.home;if(p.found){child.x=p.cx;child.z=p.cz;child.rig.g.position.set(child.x,height(child.x,child.z),child.z)}}
   }
-  abuSetup();
+  abuSetup();b3Setup();
 }
 let child=null;
 const EPITHET={akar:'Pelindung Bara Api',batu:'Pelindung Bara Surya',ratu:'Pelindung Bara Es',raja:'Sang Pemadam Cahaya'};
@@ -387,17 +387,17 @@ function bossSpawn(type,x,z){const e=spawn(type,x,z,{tag:'boss',aggro:22});bossN
 function failStage(){bossNow=null;const t=S.main;setupStage();if(t===3)toast('Dimas menunggu di salju. Coba lagi.')}
 function onKill(e){
   if(e.arena){arenaWin(e);return}
-  abuKill(e);
+  abuKill(e);b3Kill(e);
   if(e.tag==='boss'&&!R.won){
     const stage={akar:1,batu:2,ratu:3,raja:5}[e.type]||e.kind.stage;
     if(stage===S.main){R.won=true;clearEnemies('quest');hazards.forEach(h=>h.dmg=0);
-      if(e.type==='raja'){S.done=true;later(1.2,()=>{completeMain();later(2.6,ending)})}else if(e.kind.final)later(1.2,()=>{completeMain();later(2.6,abuEnding)});else later(.9,completeMain)}
+      if(e.type==='raja'){S.done=true;later(1.2,()=>{completeMain();later(2.6,ending)})}else if(e.kind.final)later(1.2,()=>{completeMain();later(2.6,e.type==='ratuabu'?abuEnding:mistisEnding)});else later(.9,completeMain)}
   }
   if(S.main===1&&e.type==='lumut'&&!R.boss&&e.tag!=='dun'){R.n=(R.n||0)+1;if(R.n>=6){R.boss=true;bossSpawn('akar',-72,8)}persist()}
   if(S.side.wolf&&S.side.wolf.state===1&&e.type==='serigala')S.side.wolf.n=Math.min(8,S.side.wolf.n+1);
 }
 function updateStory(dt){
-  abuStory();const m=S.main;if(R.won)return;
+  abuStory();b3Story(dt);const m=S.main;if(R.won)return;
   if(m===1&&R.n>=6&&!bossNow&&!enemies.some(e=>e.type==='akar')&&dist(H.x,H.z,-72,8)<30){R.boss=true;bossSpawn('akar',-72,8)}
   if(m===2&&R.boss&&!enemies.some(e=>e.type==='batu')&&dist(H.x,H.z,62,-12)<26)bossSpawn('batu',62,-14);
   if(m===3&&child){
@@ -437,7 +437,7 @@ const SIDE={
 };
 const MUSH=[[-40,20],[-52,6],[-66,-18],[-74,24],[-46,-22]],ORE=[[48,-8],[74,-10],[78,18],[50,28]];
 function placeSideItems(){
-  clearTag('mush');clearTag('ore');abuItems();
+  clearTag('mush');clearTag('ore');abuItems();b3Items();
   const j=S.side.jamur,b=S.side.bijih;
   if(j&&j.state===1)MUSH.slice(j.n).forEach(([x,z])=>item('mush',x,z,mushParts,'#52e3c6',{auto:true}));
   if(b&&b.state===1)ORE.slice(b.n).forEach(([x,z])=>item('ore',x,z,oreParts,'#ff9a4a',{auto:true}));
@@ -465,7 +465,7 @@ function shop(){
   modal('Bengkel Pak Bram',[el('p','Koinmu: '+S.gold),list,el('p',''),btn('Tutup',closeModal)]);
 }
 function interactNpc(n){
-  if(abuTalk(n))return;
+  if(b3Talk(n)||abuTalk(n))return;
   if(n===sekar){
     if(S.main===0)talk(n.name,['Akhirnya kamu bangun, Penjaga. Lihat langit itu. Lentera Agung sudah pecah.','Tiga Bara cahayanya dicuri. Yang pertama tersembunyi di Hutan Kabut, di barat.','Lendir Lumut berkeliaran di sana. Bersihkan mereka, dan pelindung Bara akan menampakkan diri.'],[['Aku siap',completeMain]]);
     else if(S.main===4&&!R.wave)talk(n.name,['Tiga Bara sudah kembali, tapi Raja Gerhana merasakannya.','Pasukannya akan menyerbu desa malam ini. Jangan biarkan Lentera padam!'],[['Mulai bertahan',()=>{R={wave:1,lhp:100,gap:0};spawnWave()}],['Bersiap dulu']]);
@@ -492,12 +492,12 @@ function markNpcs(){
   setMark(bram,ready('bijih',4)||ready('wolf',8)?'?':(!s.bijih||!s.wolf)&&S.main>0?'!':null);
   setMark(kirana,ready('jamur',5)?'?':!s.jamur&&S.main>0?'!':null);
   setMark(tono,st('kurir')<2&&!race&&S.main>0?'!':null);
-  abuMarks();
+  abuMarks();b3Marks();
 }
 let near=null,inFight=false;
 function findNear(){
   near=null;if(!playing||paused)return;
-  near=dunNear()||abuNear()||null;if(near||Dun)return;
+  near=dunNear()||abuNear()||b3Near()||null;if(near||Dun)return;
   const plot=nearProject();if(plot){near={label:'Bangun '+plot.name,fn:()=>projectMenu(plot)};return}
   for(const n of npcs)if(dist(H.x,H.z,n.x,n.z)<2.8){near={label:'Bicara: '+n.name.split(',')[0],fn:()=>interactNpc(n)};return}
   for(const it of items)if(!it.auto&&dist(H.x,H.z,it.x,it.z)<2.4){near={label:it.label,fn:()=>openChest(it)};return}
@@ -644,7 +644,7 @@ function updateSky(dt){
   const rainOk=out&&curArea!=='salju',want=rainOk&&wx.kind==='hujan'?1:0,fogW=out&&wx.kind==='kabut'?1:0;
   wx.k=lerp(wx.k,want,Math.min(1,dt*.5));wx.f=lerp(wx.f||0,fogW,Math.min(1,dt*.5));
   skyGloom=nightK*.6+wx.k*.22+wx.f*.1;
-  scene.fog.near=lerp(46,curArea==='bawah'?46:18,wx.f)*(1-.35*wx.k);scene.fog.far=lerp(135,75,wx.f)*(1-.3*wx.k);
+  scene.fog.near=lerp(46,curArea==='bawah'?46:18,wx.f)*(1-.35*wx.k);scene.fog.far=lerp(135,75,wx.f)*(1-.3*wx.k);if(curArea==='kubur'){scene.fog.near=10;scene.fog.far=70}else if(curArea==='mistis'){scene.fog.near=6;scene.fog.far=52}
   rain.visible=wx.k>.03;if(rain.visible){rain.material.opacity=.55*wx.k;const a=rainGeo.attributes.position.array;
     for(let i=0;i<RAIN_N;i++){let y=rainPos[i*3+1]-dt*(22+i%5);if(y<0)y+=16;rainPos[i*3+1]=y;a[i*3]=H.x+rainPos[i*3]+y*.12;a[i*3+1]=height(H.x,H.z)+y;a[i*3+2]=H.z+rainPos[i*3+2]}
     rainGeo.attributes.position.needsUpdate=true}
@@ -756,7 +756,7 @@ function updateFx(dt){
 }
 function updateItems(dt){
   for(const it of items.slice()){it.gl.material.opacity=.4+Math.sin(T*3+it.x)*.18;if(it.auto){it.m.rotation.y+=dt;it.m.position.y=.1+Math.sin(T*2.5+it.z)*.1;
-    if(dist(H.x,H.z,it.x,it.z)<1.5){const s=it.tag==='mush'?S.side.jamur:S.side.bijih;s.n++;SFX.pick();burst(it.x,height(it.x,it.z)+.8,it.z,it.tag==='mush'?'#52e3c6':'#ff9a4a',20,4);floatText(it.x,height(it.x,it.z)+1.6,it.z,(it.tag==='mush'?'Jamur ':'Bijih ')+s.n,'#ffffff');removeItem(it);persist()}}}
+    if(dist(H.x,H.z,it.x,it.z)<1.5){if(it.pick){it.pick(it);SFX.pick();burst(it.x,height(it.x,it.z)+.8,it.z,'#ffffff',20,4);removeItem(it);persist();continue}const s=it.tag==='mush'?S.side.jamur:S.side.bijih;s.n++;SFX.pick();burst(it.x,height(it.x,it.z)+.8,it.z,it.tag==='mush'?'#52e3c6':'#ff9a4a',20,4);floatText(it.x,height(it.x,it.z)+1.6,it.z,(it.tag==='mush'?'Jamur ':'Bijih ')+s.n,'#ffffff');removeItem(it);persist()}}}
 }
 
 /* ================= HUD ================= */
@@ -769,7 +769,7 @@ function objective(){
 function drawMap(){
   const c=mapC,sc=2.5;c.save();c.clearRect(0,0,224,224);c.beginPath();c.arc(112,112,112,0,TAU);c.clip();c.fillStyle='#1d4a78';c.fillRect(0,0,224,224);
   const dot=(x,z,col,r)=>{c.fillStyle=col;c.beginPath();c.arc(x,z,r,0,TAU);c.fill()};
-  c.translate(112,112);c.rotate(camYaw);c.scale(sc,sc);c.translate(-H.x,-H.z);if(inAbu())abuMap(c,dot);if(Dun){c.fillStyle='#10081f';c.fillRect(DX-40,-40,120,120);c.fillStyle='#8d88ad';for(const[a,b,d,e] of Dun.rects)c.fillRect(a,d,b-a,e-d);dot(Dun.start.x,Dun.start.z,'#52e3c6',1.8);if(Dun.cleared)dot(Dun.end.x,Dun.end.z,'#ffbf47',2.2)}else{c.drawImage(mapBg,-120,-120);for(const p of PROJECTS)if(S.main>=1&&!built(p.id)){c.fillStyle='#e2bd82';c.fillRect(p.x-1.2,p.z-1.2,2.4,2.4)}if(S.main>=1){c.fillStyle='#b46cff';c.fillRect(GATE.x-1.4,GATE.z-1.4,2.8,2.8)}}
+  c.translate(112,112);c.rotate(camYaw);c.scale(sc,sc);c.translate(-H.x,-H.z);if(inAbu())abuMap(c,dot);else if(inB3())b3Map(c,dot);if(Dun){c.fillStyle='#10081f';c.fillRect(DX-40,-40,120,120);c.fillStyle='#8d88ad';for(const[a,b,d,e] of Dun.rects)c.fillRect(a,d,b-a,e-d);dot(Dun.start.x,Dun.start.z,'#52e3c6',1.8);if(Dun.cleared)dot(Dun.end.x,Dun.end.z,'#ffbf47',2.2)}else{c.drawImage(mapBg,-120,-120);for(const p of PROJECTS)if(S.main>=1&&!built(p.id)){c.fillStyle='#e2bd82';c.fillRect(p.x-1.2,p.z-1.2,2.4,2.4)}if(S.main>=1){c.fillStyle='#b46cff';c.fillRect(GATE.x-1.4,GATE.z-1.4,2.8,2.8)}}
   for(const n of npcs)dot(n.x,n.z,'#52e3c6',1.6);for(const it of items)dot(it.x,it.z,it.tag==='chest'?'#ffd35a':'#8affd9',1.4);
   for(const e of enemies)if(!e.dead)dot(e.x,e.z,'#ff5d73',e.kind.boss?3.4:1.5);
   const o=objective();if(o){let dx=o.x-H.x,dz=o.z-H.z,d=Math.hypot(dx,dz);if(d>38){dx*=38/d;dz*=38/d}c.strokeStyle='#1a1030';c.lineWidth=1.2;dot(H.x+dx,H.z+dz,'#ffbf47',3+Math.sin(T*5)*.6);c.stroke()}
@@ -831,7 +831,7 @@ function frame(now){
     camera.position.copy(camPos);
     if(shake>0){shake=Math.max(0,shake-dt*2.2);if(!reduceMotion){camera.position.x+=(Math.random()-.5)*shake*.55;camera.position.y+=(Math.random()-.5)*shake*.55}}
     camera.lookAt(look);camera.updateMatrixWorld();
-    if(playing&&curArea!==areaName&&!paused){areaName=curArea;if(curArea!=='bawah')toast(curArea==='abu'?'Lembah Abu':AREA[curArea].name);if(curArea==='desa'&&built('tabib')&&S.pots<(built('kebun')?5:3)){S.pots=built('kebun')?5:3;later(2.5,()=>toast('Balai Tabib mengisi ramuanmu'))}}
+    if(playing&&curArea!==areaName&&!paused){areaName=curArea;if(curArea!=='bawah')toast(curArea==='abu'?'Lembah Abu':curArea==='kubur'?'Kuburan Tua':curArea==='mistis'?'Area Mistis':AREA[curArea].name);if(curArea==='desa'&&built('tabib')&&S.pots<(built('kebun')?5:3)){S.pots=built('kebun')?5:3;later(2.5,()=>toast('Balai Tabib mengisi ramuanmu'))}}
     const seen=[54,47,40][tier];
     for(const e of enemies)e.rig.g.visible=dist(e.x,e.z,H.x,H.z)<seen;
     for(const n of npcs)n.rig.g.visible=dist(n.x,n.z,H.x,H.z)<seen;
