@@ -312,8 +312,8 @@ function strikeNow(){
   if(heavy){shockwave(H.x+fx*1.6,H.z+fz*1.6,'#ffbf47',2.4,.3);shake=Math.max(shake,.2)}
 }
 function spin(){
-  if(!playing||paused||cine>0||H.cd.spin>0||S.lvl<2)return;H.cd.spin=6*stat.cdr;H.atk={t:0,combo:1,done:true,spin:true};H.inv=Math.max(H.inv,.3);SFX.spin();
-  const id=S.cls||'ksatria';
+  if(!playing||paused||cine>0||H.cd.spin>0||S.lvl<2)return;H.cd.spin=6*stat.cdr;H.atk={t:0,combo:1,done:true,spin:true};H.inv=Math.max(H.inv,.3);SFX.spin();SFX.boom();
+  const id=S.cls||'ksatria';vfxFrost(H.x,H.z,{ksatria:4.6,barbar:5.2,penyihir:5.8,pemanah:4.6}[id]);
   if(id==='pemanah'){for(let n=0;n<14;n++)shoot(H.x,H.z,H.face+n/14*TAU,24,'#ffe9a8',stat.atk*1.7,true,.14,{arrow:true,pierce:true,life:.42});shockwave(H.x,H.z,'#ffe9a8',4,.35);return}
   const R0={ksatria:4.6,barbar:5.2,penyihir:5.8}[id],power={ksatria:2.1,barbar:2.4,penyihir:1.7}[id],col={ksatria:'#ffd35a',barbar:'#ff8a3c',penyihir:'#9fdcff'}[id];
   shockwave(H.x,H.z,col,R0+.4,.45);burst(H.x,height(H.x,H.z)+1,H.z,col,30,7);
@@ -322,7 +322,8 @@ function spin(){
 const hasBolt=()=>S.main>=2;
 function bolt(){
   if(!playing||paused||cine>0||H.cd.bolt>0||!hasBolt())return;H.cd.bolt=3.5*stat.cdr;
-  const e=nearestEnemy(18);if(e)H.face=Math.atan2(e.x-H.x,e.z-H.z);H.atk={t:0,combo:2,done:true,cast:true};SFX.bolt();
+  const e=nearestEnemy(18);if(e)H.face=Math.atan2(e.x-H.x,e.z-H.z);H.atk={t:0,combo:2,done:true,cast:true};SFX.bolt();SFX.boom();
+  vfxFireStar(e?e.x:H.x+Math.sin(H.face)*6,e?e.z:H.z+Math.cos(H.face)*6);
   const id=S.cls||'ksatria',fx=Math.sin(H.face),fz=Math.cos(H.face),more=S.main>=4;
   if(id==='barbar'){const done=new Set();H.atk={t:0,combo:2,done:true};shake=Math.max(shake,.45);
     for(const[i,d] of[2,4.6,7.2].entries())later(i*.1,()=>{const x=H.x+fx*d,z=H.z+fz*d;shockwave(x,z,'#ff8a3c',2.7,.35);burst(x,height(x,z)+.4,z,'#c99a5b',16,6);
@@ -739,6 +740,7 @@ function bossSpecial(e){
     else{hazard(e.x,e.z,8.5,1.35,40,'#c04dff');if(low&&enemies.length<6){spawn('bayang',e.x+5,e.z,{tag:'quest',aggro:40});spawn('bayang',e.x-5,e.z,{tag:'quest',aggro:40})}}}
 }
 function updateFx(dt){
+  vfxUpdate(dt);
   for(let i=shots.length-1;i>=0;i--){const s=shots[i];s.life-=dt;s.x+=s.vx*dt;s.z+=s.vz*dt;s.y=lerp(s.y,height(s.x,s.z)+1.2,dt*8);s.m.position.set(s.x,s.y,s.z);if(!s.arrow)s.m.rotation.x+=dt*9;
     if(Math.random()<dt*22)burst(s.x,s.y,s.z,s.color,1,1);
     if(Dun&&!dunCell(s.x,s.z))s.life=0;
