@@ -1,7 +1,7 @@
 /* ---------- efek jurus andalan: Kubah Es (tombol putar) dan Bintang Api (tombol petir) ---------- */
 const vfx=[];
 function vfxAdd(dur,objs,update){for(const o of objs)scene.add(o);vfx.push({t:0,dur,objs,update})}
-function vfxUpdate(dt){for(let i=vfx.length-1;i>=0;i--){const f=vfx[i];f.t+=dt;const k=Math.min(1,f.t/f.dur);f.update(k,f.t);
+function vfxUpdate(dt){cinemaUpdate(dt);for(let i=vfx.length-1;i>=0;i--){const f=vfx[i];f.t+=dt;const k=Math.min(1,f.t/f.dur);f.update(k,f.t);
   if(k>=1){for(const o of f.objs){scene.remove(o);o.traverse(c=>c.material&&c.material.dispose())}vfx.splice(i,1)}}}
 function softTex(stops,w,h){const c=document.createElement('canvas');c.width=w;c.height=h;const g=c.getContext('2d');g.translate(w/2,h*.62);g.scale(1,h/w);
   const r=g.createRadialGradient(0,0,0,0,0,w*.5);stops.forEach(([p,col])=>r.addColorStop(p,col));g.fillStyle=r;g.fillRect(-w/2,-w,w,w*2);return new THREE.CanvasTexture(c)}
