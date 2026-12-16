@@ -207,10 +207,10 @@ const AURAS={
 };
 const auraGlow=glow('#ffd35a',3.2,scene,.0);auraGlow.visible=false;
 function appearanceView(){
-  modal('Penampilan',[el('p','Aura mengelilingi pahlawan dan mewarnai tebasan. Buka dengan menyelesaikan tantangan.'),Object.assign(el('div',undefined,'list'),{}),btn('Kembali',settings,'main')]);
+  modal('Penampilan',[el('p','Aura mengelilingi pahlawan dan mewarnai tebasan. Buka dengan menyelesaikan tantangan.'),Object.assign(el('div',undefined,'list'),{}),btn('Kembali',settings,'main foot')]);
   const l=$('modal').querySelector('.list');
   for(const id in AURAS){const a=AURAS[id],ok=a.open(),b=btn('',()=>{if(!ok)return;S.aura=id;paintGear();persist();appearanceView()},'choice');
-    b.append(el('span',a.name+(S.aura===id||(!S.aura&&!id)?'  (dipakai)':'')),el('small',ok?(a.c?'Terbuka':'Tampilan bawaan'):'Terkunci: '+a.hint));b.disabled=!ok;b.style.opacity=ok?1:.55;l.append(b)}
+    b.append(el('span',a.name+(S.aura===id||(!S.aura&&!id)?'  (dipakai)':'')),el('small',ok?(a.c?'Terbuka':'Tampilan bawaan'):'Terkunci: '+a.hint));b.disabled=!ok;b.style.opacity=ok?1:.74;l.append(b)}
 }
 const BADGES=[
   ['pertama','Langkah Pertama','Kalahkan satu musuh',()=>S.kills>=1],
@@ -236,9 +236,9 @@ function checkBadges(dt){
   for(const b of BADGES)if(!S.badges[b[0]]&&b[3]()){S.badges[b[0]]=1;S.gold+=60;toast('Lencana: '+b[1]+'  (+60 koin)',3800);SFX.quest&&SFX.quest();persist()}
 }
 function badgesView(){
-  modal('Lencana',[el('p','Peringkat: '+rankName()+'  ('+badgeCount()+'/'+BADGES.length+' lencana)'),Object.assign(el('div',undefined,'list'),{}),btn('Kembali',settings,'main')]);
+  modal('Lencana',[el('p','Peringkat: '+rankName()+'  ('+badgeCount()+'/'+BADGES.length+' lencana)'),Object.assign(el('div',undefined,'list'),{}),btn('Kembali',settings,'main foot')]);
   const l=$('modal').querySelector('.list');
-  for(const b of BADGES){const ok=!!S.badges[b[0]],row=el('div',undefined,'choice');row.append(el('span',(ok?'● ':'○ ')+b[1]),el('small',b[2]+(ok?'':(b[4]?'  ('+b[4]()+')':''))));row.style.opacity=ok?1:.6;l.append(row)}
+  for(const b of BADGES){const ok=!!S.badges[b[0]],row=el('div',undefined,'choice');row.append(el('span',(ok?'● ':'○ ')+b[1]),el('small',b[2]+(ok?'':(b[4]?'  ('+b[4]()+')':''))));row.style.opacity=ok?1:.78;l.append(row)}
 }
 /* ---------- arena bos: lawan ulang bos yang sudah dikalahkan ---------- */
 const ARENA_TIERS=[['Tingkat I',1.5,1.1],['Tingkat II',2.2,1.25],['Tingkat III',3,1.45]];
@@ -246,9 +246,9 @@ const ARENA_BOSSES=[['akar',()=>S.main>1],['batu',()=>S.main>2],['ratu',()=>S.ma
 function arenaView(){
   const open=ARENA_BOSSES.filter(b=>b[1]()),out=dist(H.x,H.z,0,0)>=26&&!Dun&&!bossNow&&!R.wave&&!race;
   modal('Arena bos',[el('p',open.length?'Lawan ulang bos yang sudah kamu kalahkan dengan darah dan serangan lebih besar. Tidak ada koin yang hilang kalau tumbang, tetapi hadiahnya lebih kecil dari pertarungan cerita.':'Kalahkan bos pertama dulu untuk membuka arena.','hint'),
-    el('p',out?'Pilih bos:':'Pergi ke luar desa dalam keadaan aman untuk memulai.','hint'),Object.assign(el('div',undefined,'list'),{}),btn('Kembali',settings,'main')]);
+    el('p',out?'Pilih bos:':'Pergi ke luar desa dalam keadaan aman untuk memulai.','hint'),Object.assign(el('div',undefined,'list'),{}),btn('Kembali',settings,'main foot')]);
   const l=$('modal').querySelector('.list');
-  for(const[id] of open){const b=btn('',()=>arenaTier(id),'choice');b.append(el('span',KIND[id].name),el('small',(S.arena[id]?'Terbaik: Tingkat '+'I'.repeat(S.arena[id]):'Belum pernah ditantang')));b.disabled=!out;l.append(b)}
+  for(const[id] of open){const b=btn('',()=>arenaTier(id),'choice');b.append(el('span',KIND[id].name),el('small',(out?'':'Pergi ke luar desa dulu. ')+(S.arena[id]?'Terbaik: Tingkat '+'I'.repeat(S.arena[id]):'Belum pernah ditantang')));b.disabled=!out;l.append(b)}
 }
 function arenaTier(id){
   modal(KIND[id].name,[Object.assign(el('div',undefined,'list'),{}),btn('Kembali',arenaView,'main')]);
@@ -548,7 +548,7 @@ function bag(){
 }
 function talentsView(){
   const rows=(TALENTS[S.cls]||[]).map(([k,n,d])=>{const b=el('div',undefined,'choice');b.append(el('span',n+'  '+'●'.repeat(tal(k))+'○'.repeat(3-tal(k))),el('small',d));return b});
-  modal('Bakat '+classOf().name,[el('p','Satu bakat baru ditawarkan setiap naik level. Tiap bakat bisa dipilih sampai tiga kali.'),Object.assign(el('div',undefined,'list'),{}),btn('Kembali',settings,'main')]);
+  modal('Bakat '+classOf().name,[el('p','Satu bakat baru ditawarkan setiap naik level. Tiap bakat bisa dipilih sampai tiga kali.'),Object.assign(el('div',undefined,'list'),{}),btn('Kembali',settings,'main foot')]);
   $('modal').querySelector('.list').append(...rows);
 }
 function settings(){
