@@ -413,9 +413,9 @@ function groundColor(x,z,h,bare){
   const wrap=(i,j,c)=>{const s=256/c,x=i/s,y=j/s,a=Math.floor(x),b=Math.floor(y),fx=x-a,fy=y-b,h=(u,v)=>{const q=Math.sin((u%c)*127.1+(v%c)*311.7+c)*43758.5453;return q-Math.floor(q)},ux=fx*fx*(3-2*fx),uy=fy*fy*(3-2*fy);return lerp(lerp(h(a,b),h(a+1,b),ux),lerp(h(a,b+1),h(a+1,b+1),ux),uy)};
   const det=tex(256,(d,o,i,j)=>{d[o]=(wrap(i,j,8)*.6+wrap(i,j,32)*.4)*255;d[o+1]=wrap(i,j,64)*255;d[o+3]=255});
   const mat=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.95});
-  mat.onBeforeCompile=sh=>{sh.uniforms.uSplat={value:splat};sh.uniforms.uDet={value:det};
+  mat.onBeforeCompile=sh=>{sh.uniforms.uSplat={value:splat};sh.uniforms.uDet={value:det};sh.uniforms.uTime=uTime;
     sh.vertexShader='varying vec2 vG;\n'+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvG=position.xz;');
-    sh.fragmentShader='uniform sampler2D uSplat,uDet;varying vec2 vG;\n'+sh.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
+    sh.fragmentShader='uniform sampler2D uSplat,uDet;uniform float uTime;varying vec2 vG;\n'+sh.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
       {vec2 sp=texture2D(uSplat,(vG+120.)/240.).rg;float n1=texture2D(uDet,vG/23.).r,n2=texture2D(uDet,vG/5.3).g;
       float pd=(1.-sp.r)*6.+(n1-.5)*1.3;float path=1.-smoothstep(1.75,2.75,pd);
       vec3 pc=vG.y<-40.?vec3(.45,.53,.68):vG.y>40.?vec3(.15,.11,.22):vec3(.66,.47,.21);
@@ -425,7 +425,8 @@ function groundColor(x,z,h,bare){
       vec2 q=vec2(length(vG)*.9,atan(vG.y,vG.x)*floor(length(vG)*.9+1.)*1.0);vec2 f=abs(fract(q)-.5);
       float joint=smoothstep(.40,.48,max(f.x,f.y));float id=fract(sin(dot(floor(q),vec2(12.9,78.2)))*437.5);
       diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.42,.34,.24)*(.8+id*.35)*(1.-joint*.4),plaza);
-      diffuseColor.rgb*=.86+n1*.22+n2*.06;}`)};
+      diffuseColor.rgb*=.86+n1*.22+n2*.06;
+      float cs=texture2D(uDet,vG/110.+vec2(uTime*.0035,uTime*.0016)).r*.65+texture2D(uDet,vG/47.-vec2(uTime*.002,0.)).r*.35;diffuseColor.rgb*=1.-smoothstep(.5,.7,cs)*.3;}`)};
   for(let cx=0;cx<n;cx++)for(let cz=0;cz<n;cz++){
     const g=new THREE.PlaneGeometry(size,size,seg,seg);g.rotateX(-Math.PI/2);g.translate(-120+(cx+.5)*size,0,-120+(cz+.5)*size);
     const a=g.attributes.position,col=new Float32Array(a.count*3),nor=g.attributes.normal,nv=new V3();let top=-9;
@@ -459,9 +460,10 @@ const grassSets=[];let grassList;
   const pos=[];for(const [a,dx,dz,h] of[[0,0,0,.55],[2.1,.12,.05,.42],[4.2,-.08,.11,.47]]){const c=Math.cos(a)*.07,s=Math.sin(a)*.07;pos.push(dx-c,0,dz-s,dx+c,0,dz+s,dx+.05,h,dz+.03)}
   blade.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));
   blade.setAttribute('normal',new THREE.Float32BufferAttribute(Array(9).fill([0,1,0]).flat(),3));
-  const mat=new THREE.MeshStandardMaterial({side:THREE.DoubleSide,roughness:1});
-  mat.onBeforeCompile=s=>{s.uniforms.uTime=uTime;s.vertexShader='uniform float uTime;\n'+s.vertexShader.replace('#include <begin_vertex>',
-    '#include <begin_vertex>\nfloat ph=instanceMatrix[3].x*.45+instanceMatrix[3].z*.3;transformed.x+=sin(uTime*1.8+ph)*position.y*.32;transformed.z+=cos(uTime*1.3+ph)*position.y*.18;')};
+  const mat=new THREE.MeshStandardMaterial({side:THREE.DoubleSide,roughness:1,emissive:new THREE.Color(.05,.12,.03)});
+  mat.onBeforeCompile=s=>{s.uniforms.uTime=uTime;s.vertexShader='uniform float uTime;varying float vH;\n'+s.vertexShader.replace('#include <begin_vertex>',
+    '#include <begin_vertex>\nvH=position.y;float ph=instanceMatrix[3].x*.45+instanceMatrix[3].z*.3;transformed.x+=sin(uTime*1.8+ph)*position.y*.32;transformed.z+=cos(uTime*1.3+ph)*position.y*.18;');
+    s.fragmentShader='varying float vH;\n'+s.fragmentShader.replace('#include <color_fragment>','#include <color_fragment>\ndiffuseColor.rgb*=mix(vec3(.55,.7,.5),vec3(1.5,1.4,.8),clamp(vH/.5,0.,1.));')};
   const N=coarse?9000:18000,list=[];let tries=0;
   while(list.length<N&&tries++<N*5){const x=rr(-100,100),z=rr(-100,100),h=height(x,z),ar=areaAt(x,z);
     if(h<-.3||pathDist(x,z)<3||Math.hypot(x,z)<9||(ar==='salju'&&rnd()<.93)||(ar==='ruin'&&rnd()<.75)||noise(x*.12,z*.12)<.42)continue;
@@ -648,14 +650,14 @@ function setupComposer(){
   composer=new THREE.EffectComposer(renderer,rt);
   composer.addPass(new THREE.RenderPass(scene,camera));
   bloom=new THREE.UnrealBloomPass(new THREE.Vector2(256,256),.55,.45,.82);composer.addPass(bloom);
-  finalPass=new THREE.ShaderPass({uniforms:{tDiffuse:{value:null},flash:{value:0}},
+  finalPass=new THREE.ShaderPass({uniforms:{tDiffuse:{value:null},flash:{value:0},tint:{value:new V3(1,1,1)},sat:{value:1},low:{value:0}},
     vertexShader:'varying vec2 v;void main(){v=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
-    fragmentShader:`uniform sampler2D tDiffuse;uniform float flash;varying vec2 v;
+    fragmentShader:`uniform sampler2D tDiffuse;uniform float flash,sat,low;uniform vec3 tint;varying vec2 v;
     void main(){vec3 c=texture2D(tDiffuse,v).rgb*.7;
     c=(c*(2.3*c+.04))/(c*(2.2*c+.55)+.12);            /* filmic */
-    c=pow(c,vec3(1./2.1));float l=dot(c,vec3(.3,.59,.11));c=mix(vec3(l),c,1.2);c=mix(c,c*c*(3.-2.*c),.22);
+    c=pow(c,vec3(1./2.1));float l=dot(c,vec3(.3,.59,.11));c=mix(vec3(l),c,1.2*sat);c*=tint;c=mix(c,c*c*(3.-2.*c),.22);
     c+=vec3(-.012,.0,.028)*(1.-l)+vec3(.022,.008,-.014)*l;
-    vec2 q=v-.5;c*=1.-dot(q,q)*.62;c+=flash;gl_FragColor=vec4(c,1.);}`});
+    vec2 q=v-.5;c*=1.-dot(q,q)*.62;c=mix(c,c*vec3(1.3,.5,.45),low*smoothstep(.5,1.05,length(q)*1.5));c+=flash;gl_FragColor=vec4(c,1.);}`});
   composer.addPass(finalPass);
 }
 setupComposer();
@@ -2057,7 +2059,7 @@ function updateSky(dt){
   wx.k=lerp(wx.k,want,Math.min(1,dt*.5));wx.f=lerp(wx.f||0,fogW,Math.min(1,dt*.5));
   skyGloom=nightK*.6+wx.k*.22+wx.f*.1;
   scene.fog.near=lerp(46,curArea==='bawah'?46:18,wx.f)*(1-.35*wx.k);scene.fog.far=lerp(135,75,wx.f)*(1-.3*wx.k);if(curArea==='kubur'){scene.fog.near=10;scene.fog.far=70}else if(curArea==='mistis'){scene.fog.near=6;scene.fog.far=52}
-  rain.visible=wx.k>.03;if(rain.visible){rain.material.opacity=.55*wx.k;const a=rainGeo.attributes.position.array;
+  atmosTick(dt);rain.visible=wx.k>.03;if(rain.visible){rain.material.opacity=.55*wx.k;const a=rainGeo.attributes.position.array;
     for(let i=0;i<RAIN_N;i++){let y=rainPos[i*3+1]-dt*(22+i%5);if(y<0)y+=16;rainPos[i*3+1]=y;a[i*3]=H.x+rainPos[i*3]+y*.12;a[i*3+1]=height(H.x,H.z)+y;a[i*3+2]=H.z+rainPos[i*3+2]}
     rainGeo.attributes.position.needsUpdate=true}
 }
@@ -2877,6 +2879,36 @@ function coachTick(dt){
 }
 function coachKill(e){
   if(e.type==='boneka'&&coachStep===1){later(.6,()=>{coachReward(0,0,'Mantap!');coachShow(2)})}
+}
+
+/* ================= SUASANA: berkas cahaya, warna per wilayah, peringatan nyawa rendah ================= */
+const shaftTex=(()=>{const W=32,Hh=128,c=document.createElement('canvas');c.width=W;c.height=Hh;const x=c.getContext('2d'),d=x.createImageData(W,Hh);
+  for(let j=0;j<Hh;j++)for(let i=0;i<W;i++){const u=Math.sin(Math.PI*i/(W-1)),v=Math.sin(Math.PI*j/(Hh-1)),a=Math.pow(u,2)*Math.pow(v,1.4)*255,o=(j*W+i)*4;d.data[o]=d.data[o+1]=d.data[o+2]=255;d.data[o+3]=a}
+  x.putImageData(d,0,0);const t=new THREE.CanvasTexture(c);return t})();
+const SHAFT_D=SUN_OFF.clone().normalize(),SHAFT_Q=new THREE.Quaternion().setFromUnitVectors(new V3(0,1,0),SHAFT_D);
+const shafts=[];
+for(let i=0;i<9;i++){const g=new THREE.Group(),m=new THREE.MeshBasicMaterial({map:shaftTex,color:0xffe6b0,transparent:true,opacity:0,blending:THREE.AdditiveBlending,depthWrite:false,fog:false,side:THREE.DoubleSide});
+  for(const r of[0,1.57]){const p=new THREE.Mesh(new THREE.PlaneGeometry(3.2,20),m);p.rotation.y=r;g.add(p)}
+  g.quaternion.copy(SHAFT_Q);g.visible=false;scene.add(g);shafts.push({g,m,cell:null,h:0})}
+const GRADE={desa:[1,1,1,1],hutan:[.97,1.03,.96,1.08],ruin:[1.02,.98,.94,.95],salju:[.94,1,1.08,.9],pantai:[1.04,1,.96,1.1],bawah:[.95,.97,1.06,.9],abu:[1.12,.95,.86,1.12],kubur:[.9,1.04,1,.6],mistis:[.95,.88,1.16,.85]};
+const _tg=new V3(1,1,1);let satNow=1,lowT=0;const calm=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const SHAFT_AREA={desa:.8,hutan:1,ruin:.6,salju:.5,pantai:.7,abu:0,bawah:0,kubur:.5,mistis:.45};
+function atmosTick(dt){
+  if(!playing)return;
+  const g=GRADE[curArea]||GRADE.desa,k=Math.min(1,dt*1.2),night=nightK*.5;
+  _tg.set(g[0]*(1-night*.1),g[1]*(1-night*.04),g[2]*(1+night*.1));
+  const tint=finalPass.uniforms.tint.value;tint.lerp(_tg,k);satNow=lerp(satNow,g[3]*(1-night*.18),k);finalPass.uniforms.sat.value=satNow;
+  /* nyawa rendah: tepi layar memerah dan berdenyut pelan */
+  const frac=H.hp>0?H.hp/stat.maxHp:1,base=clamp((.34-frac)/.24,0,1);lowT+=dt;
+  finalPass.uniforms.low.value=base*(calm?.7:.55+.3*Math.sin(lowT*6));
+  /* berkas cahaya */
+  const on=tier<2&&!Dun&&!(cine>0);let str=0;
+  if(on){const a=SHAFT_AREA[curArea]??.5,moon=curArea==='kubur'||curArea==='mistis';str=a*(moon?1:(1-nightK)*(1-wx.k)*(1-wx.f*.6))}
+  const col=curArea==='kubur'?0x9fe0c8:curArea==='mistis'?0xb79cff:null;
+  const cx=Math.floor(H.x/18),cz=Math.floor(H.z/18);let n=0;
+  for(let i=-1;i<=1;i++)for(let j=-1;j<=1;j++){const s=shafts[n++],gx=cx+i,gz=cz+j,hh=hash(gx*3.7,gz*5.3);
+    if(!s.cell||s.cell[0]!==gx||s.cell[1]!==gz){s.cell=[gx,gz];s.h=hh;const x=(gx+hash(gz,gx+1))*18,z=(gz+hash(gx+2,gz))*18;s.g.position.set(x+SHAFT_D.x*8,height(x,z)+SHAFT_D.y*8,z+SHAFT_D.z*8)}
+    const show=str>.02&&s.h>.4;s.g.visible=show;if(show){s.m.color.setHex(col||0xffe6b0);s.m.opacity=str*.24*(.7+.3*Math.sin(T*.35+s.h*20))*smooth(.4,.7,s.h)}}
 }
 
 }catch(e){console.error(e);fail()}

@@ -650,7 +650,7 @@ function updateSky(dt){
   wx.k=lerp(wx.k,want,Math.min(1,dt*.5));wx.f=lerp(wx.f||0,fogW,Math.min(1,dt*.5));
   skyGloom=nightK*.6+wx.k*.22+wx.f*.1;
   scene.fog.near=lerp(46,curArea==='bawah'?46:18,wx.f)*(1-.35*wx.k);scene.fog.far=lerp(135,75,wx.f)*(1-.3*wx.k);if(curArea==='kubur'){scene.fog.near=10;scene.fog.far=70}else if(curArea==='mistis'){scene.fog.near=6;scene.fog.far=52}
-  rain.visible=wx.k>.03;if(rain.visible){rain.material.opacity=.55*wx.k;const a=rainGeo.attributes.position.array;
+  atmosTick(dt);rain.visible=wx.k>.03;if(rain.visible){rain.material.opacity=.55*wx.k;const a=rainGeo.attributes.position.array;
     for(let i=0;i<RAIN_N;i++){let y=rainPos[i*3+1]-dt*(22+i%5);if(y<0)y+=16;rainPos[i*3+1]=y;a[i*3]=H.x+rainPos[i*3]+y*.12;a[i*3+1]=height(H.x,H.z)+y;a[i*3+2]=H.z+rainPos[i*3+2]}
     rainGeo.attributes.position.needsUpdate=true}
 }

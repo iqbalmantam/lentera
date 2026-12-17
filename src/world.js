@@ -125,9 +125,9 @@ function groundColor(x,z,h,bare){
   const wrap=(i,j,c)=>{const s=256/c,x=i/s,y=j/s,a=Math.floor(x),b=Math.floor(y),fx=x-a,fy=y-b,h=(u,v)=>{const q=Math.sin((u%c)*127.1+(v%c)*311.7+c)*43758.5453;return q-Math.floor(q)},ux=fx*fx*(3-2*fx),uy=fy*fy*(3-2*fy);return lerp(lerp(h(a,b),h(a+1,b),ux),lerp(h(a,b+1),h(a+1,b+1),ux),uy)};
   const det=tex(256,(d,o,i,j)=>{d[o]=(wrap(i,j,8)*.6+wrap(i,j,32)*.4)*255;d[o+1]=wrap(i,j,64)*255;d[o+3]=255});
   const mat=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.95});
-  mat.onBeforeCompile=sh=>{sh.uniforms.uSplat={value:splat};sh.uniforms.uDet={value:det};
+  mat.onBeforeCompile=sh=>{sh.uniforms.uSplat={value:splat};sh.uniforms.uDet={value:det};sh.uniforms.uTime=uTime;
     sh.vertexShader='varying vec2 vG;\n'+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvG=position.xz;');
-    sh.fragmentShader='uniform sampler2D uSplat,uDet;varying vec2 vG;\n'+sh.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
+    sh.fragmentShader='uniform sampler2D uSplat,uDet;uniform float uTime;varying vec2 vG;\n'+sh.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
       {vec2 sp=texture2D(uSplat,(vG+120.)/240.).rg;float n1=texture2D(uDet,vG/23.).r,n2=texture2D(uDet,vG/5.3).g;
       float pd=(1.-sp.r)*6.+(n1-.5)*1.3;float path=1.-smoothstep(1.75,2.75,pd);
       vec3 pc=vG.y<-40.?vec3(.45,.53,.68):vG.y>40.?vec3(.15,.11,.22):vec3(.66,.47,.21);
@@ -137,7 +137,8 @@ function groundColor(x,z,h,bare){
       vec2 q=vec2(length(vG)*.9,atan(vG.y,vG.x)*floor(length(vG)*.9+1.)*1.0);vec2 f=abs(fract(q)-.5);
       float joint=smoothstep(.40,.48,max(f.x,f.y));float id=fract(sin(dot(floor(q),vec2(12.9,78.2)))*437.5);
       diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.42,.34,.24)*(.8+id*.35)*(1.-joint*.4),plaza);
-      diffuseColor.rgb*=.86+n1*.22+n2*.06;}`)};
+      diffuseColor.rgb*=.86+n1*.22+n2*.06;
+      float cs=texture2D(uDet,vG/110.+vec2(uTime*.0035,uTime*.0016)).r*.65+texture2D(uDet,vG/47.-vec2(uTime*.002,0.)).r*.35;diffuseColor.rgb*=1.-smoothstep(.5,.7,cs)*.3;}`)};
   for(let cx=0;cx<n;cx++)for(let cz=0;cz<n;cz++){
     const g=new THREE.PlaneGeometry(size,size,seg,seg);g.rotateX(-Math.PI/2);g.translate(-120+(cx+.5)*size,0,-120+(cz+.5)*size);
     const a=g.attributes.position,col=new Float32Array(a.count*3),nor=g.attributes.normal,nv=new V3();let top=-9;
@@ -171,9 +172,10 @@ const grassSets=[];let grassList;
   const pos=[];for(const [a,dx,dz,h] of[[0,0,0,.55],[2.1,.12,.05,.42],[4.2,-.08,.11,.47]]){const c=Math.cos(a)*.07,s=Math.sin(a)*.07;pos.push(dx-c,0,dz-s,dx+c,0,dz+s,dx+.05,h,dz+.03)}
   blade.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));
   blade.setAttribute('normal',new THREE.Float32BufferAttribute(Array(9).fill([0,1,0]).flat(),3));
-  const mat=new THREE.MeshStandardMaterial({side:THREE.DoubleSide,roughness:1});
-  mat.onBeforeCompile=s=>{s.uniforms.uTime=uTime;s.vertexShader='uniform float uTime;\n'+s.vertexShader.replace('#include <begin_vertex>',
-    '#include <begin_vertex>\nfloat ph=instanceMatrix[3].x*.45+instanceMatrix[3].z*.3;transformed.x+=sin(uTime*1.8+ph)*position.y*.32;transformed.z+=cos(uTime*1.3+ph)*position.y*.18;')};
+  const mat=new THREE.MeshStandardMaterial({side:THREE.DoubleSide,roughness:1,emissive:new THREE.Color(.05,.12,.03)});
+  mat.onBeforeCompile=s=>{s.uniforms.uTime=uTime;s.vertexShader='uniform float uTime;varying float vH;\n'+s.vertexShader.replace('#include <begin_vertex>',
+    '#include <begin_vertex>\nvH=position.y;float ph=instanceMatrix[3].x*.45+instanceMatrix[3].z*.3;transformed.x+=sin(uTime*1.8+ph)*position.y*.32;transformed.z+=cos(uTime*1.3+ph)*position.y*.18;');
+    s.fragmentShader='varying float vH;\n'+s.fragmentShader.replace('#include <color_fragment>','#include <color_fragment>\ndiffuseColor.rgb*=mix(vec3(.55,.7,.5),vec3(1.5,1.4,.8),clamp(vH/.5,0.,1.));')};
   const N=coarse?9000:18000,list=[];let tries=0;
   while(list.length<N&&tries++<N*5){const x=rr(-100,100),z=rr(-100,100),h=height(x,z),ar=areaAt(x,z);
     if(h<-.3||pathDist(x,z)<3||Math.hypot(x,z)<9||(ar==='salju'&&rnd()<.93)||(ar==='ruin'&&rnd()<.75)||noise(x*.12,z*.12)<.42)continue;
@@ -360,14 +362,14 @@ function setupComposer(){
   composer=new THREE.EffectComposer(renderer,rt);
   composer.addPass(new THREE.RenderPass(scene,camera));
   bloom=new THREE.UnrealBloomPass(new THREE.Vector2(256,256),.55,.45,.82);composer.addPass(bloom);
-  finalPass=new THREE.ShaderPass({uniforms:{tDiffuse:{value:null},flash:{value:0}},
+  finalPass=new THREE.ShaderPass({uniforms:{tDiffuse:{value:null},flash:{value:0},tint:{value:new V3(1,1,1)},sat:{value:1},low:{value:0}},
     vertexShader:'varying vec2 v;void main(){v=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
-    fragmentShader:`uniform sampler2D tDiffuse;uniform float flash;varying vec2 v;
+    fragmentShader:`uniform sampler2D tDiffuse;uniform float flash,sat,low;uniform vec3 tint;varying vec2 v;
     void main(){vec3 c=texture2D(tDiffuse,v).rgb*.7;
     c=(c*(2.3*c+.04))/(c*(2.2*c+.55)+.12);            /* filmic */
-    c=pow(c,vec3(1./2.1));float l=dot(c,vec3(.3,.59,.11));c=mix(vec3(l),c,1.2);c=mix(c,c*c*(3.-2.*c),.22);
+    c=pow(c,vec3(1./2.1));float l=dot(c,vec3(.3,.59,.11));c=mix(vec3(l),c,1.2*sat);c*=tint;c=mix(c,c*c*(3.-2.*c),.22);
     c+=vec3(-.012,.0,.028)*(1.-l)+vec3(.022,.008,-.014)*l;
-    vec2 q=v-.5;c*=1.-dot(q,q)*.62;c+=flash;gl_FragColor=vec4(c,1.);}`});
+    vec2 q=v-.5;c*=1.-dot(q,q)*.62;c=mix(c,c*vec3(1.3,.5,.45),low*smoothstep(.5,1.05,length(q)*1.5));c+=flash;gl_FragColor=vec4(c,1.);}`});
   composer.addPass(finalPass);
 }
 setupComposer();
