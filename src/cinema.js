@@ -4,7 +4,7 @@ const flyers=new Map();
 function drama(sec,slow=0){FX.dimT=Math.max(FX.dimT,sec);FX.slow=Math.max(FX.slow,slow)}
 function flash(color,o=.7){if(reduceMotion)return;const d=$('flash');d.style.background=color;d.animate([{opacity:o},{opacity:0}],{duration:320,easing:'cubic-bezier(.16,1,.3,1)'})}
 function launch(e,power){if(e.dead&&e.dead>.1||e.kind.boss)return;flyers.set(e,{v:power,y:flyers.has(e)?flyers.get(e).y:0});e.stagger=Math.max(e.stagger||0,power/11);e.wind=0}
-function launchAround(x,z,r,power){for(const e of enemies)if(dist(x,z,e.x,e.z)<r+e.kind.r)launch(e,power*rr(.85,1.15))}
+function launchAround(x,z,r,power){for(const e of enemies)if(canHit(e)&&dist(x,z,e.x,e.z)<r+e.kind.r)launch(e,power*rr(.85,1.15))}
 /* dipanggil setelah gerak musuh, supaya tinggi terbang menimpa posisi di tanah */
 function cinemaUpdate(dt){
   FX.dimT=Math.max(0,FX.dimT-dt);FX.dim+=((FX.dimT>0?1:0)-FX.dim)*Math.min(1,dt*9);FX.push=Math.max(0,FX.push-dt*.9);FX.ulting=Math.max(0,FX.ulting-dt);
@@ -26,7 +26,7 @@ function quake(x,z,face){const g=[];
 /* pamungkas: Amukan Lentera */
 function charge(n){if(FX.ulting<=0)FX.rage=Math.min(100,FX.rage+n)}
 function ultimate(){
-  if(!playing||paused||cine>0||FX.rage<100||H.hp<=0||!needEnemy())return;
+  if(!playing||paused||cine>0||FX.rage<100||H.hp<=0)return;
   FX.rage=0;FX.ulting=2.6;H.inv=Math.max(H.inv,2.6);H.atk={t:0,combo:2,done:true,cast:true};drama(2.2,.7);FX.push=1;
   SFX.quest();const x=H.x,z=H.z,y=height(x,z);floatText(x,y+3.4,z,'Amukan Lentera!','#ffd35a');
   for(let i=0;i<6;i++)later(i*.09,()=>shockwave(x,z,'#ffd35a',7-i,.25));
@@ -35,6 +35,6 @@ function ultimate(){
   beam.position.set(x,y,z);core.position.set(x,y,z);
   later(.55,()=>{vfxAdd(1.2,[beam,core],(k,t)=>{const w=Math.min(1,k*8)*(1-Math.max(0,(k-.55)/.45));beam.scale.set(1.5*w+.001+Math.sin(t*40)*.08*w,1,1.5*w+.001);core.scale.set(w+.001,1,w+.001)});
     flash('#fff6d0',.85);shake=1;fovKick=2;hitStop=Math.max(hitStop,.12);buzz(120);SFX.boom();shockwave(x,z,'#fff6d0',13,.8);groundMark(x,z,5,'#3a1d05',5);
-    for(const e of enemies.slice()){if(e.dead||dist(x,z,e.x,e.z)>12+e.kind.r)continue;const dx=e.x-x,dz=e.z-z,d=Math.hypot(dx,dz)||1;launch(e,11);damageEnemy(e,stat.atk*(e.kind.boss?3.5:5),dx/d,dz/d)}
+    for(const e of enemies.slice()){if(e.dead||!canHit(e)||dist(x,z,e.x,e.z)>12+e.kind.r)continue;const dx=e.x-x,dz=e.z-z,d=Math.hypot(dx,dz)||1;launch(e,11);damageEnemy(e,stat.atk*(e.kind.boss?3.5:5),dx/d,dz/d)}
     for(let i=0;i<9;i++)later(.1+i*.11,()=>{const a=i*2.4,r=3+i*.85,px=x+Math.cos(a)*r,pz=z+Math.sin(a)*r;(i%2?vfxFrost:vfxFireStar)(px,pz,2.6)})});
 }

@@ -295,14 +295,13 @@ function die(){const arena=bossNow&&bossNow.arena;if(!arena)S.deaths=(S.deaths||
 }
 function h_dmgoff(){hazards.forEach(h=>h.dmg=0)}
 const atkRange=()=>Math.max(2,classOf().range+(weapon().rng||0)+(shield().rng||0)+tal('sapu')*.4+tal('jauh')*1.5);
-/* serangan hanya bisa dilakukan kalau ada musuh yang terlihat di layar */
+/* serangan tetap bisa dilakukan, tapi hanya musuh yang terlihat di layar yang terkena */
 let lastFrameAt=0,noEnemyT=0;const _pv=new THREE.Vector3();
-function onScreen(e){_pv.set(e.x,height(e.x,e.z)+1,e.z).project(camera);return _pv.z<1&&Math.abs(_pv.x)<=1&&Math.abs(_pv.y)<=1}
-function seesEnemy(){if(performance.now()-lastFrameAt>400)return true;for(const e of enemies)if(!e.dead&&onScreen(e))return true;return false}
-function needEnemy(){if(seesEnemy())return true;if(performance.now()-noEnemyT>1800){noEnemyT=performance.now();toast('Tidak ada musuh di layar',1200)}return false}
-function nearestEnemy(range){let best=null,bd=range;for(const e of enemies){if(e.dead)continue;const d=dist(H.x,H.z,e.x,e.z)-e.kind.r;if(d<bd){bd=d;best=e}}return best}
+function onScreen(e){_pv.set(e.x,height(e.x,e.z)+1,e.z).project(camera);return _pv.z<1&&Math.abs(_pv.x)<=1.04&&Math.abs(_pv.y)<=1.04}
+function canHit(e){return performance.now()-lastFrameAt>400||onScreen(e)}
+function nearestEnemy(range){let best=null,bd=range;for(const e of enemies){if(e.dead||!canHit(e))continue;const d=dist(H.x,H.z,e.x,e.z)-e.kind.r;if(d<bd){bd=d;best=e}}return best}
 function attack(){
-  if(!playing||paused||cine>0||!needEnemy())return;if(H.atk.t<.68){H.queued=true;return}
+  if(!playing||paused||cine>0)return;if(H.atk.t<.68){H.queued=true;return}
   H.combo=H.comboT>0?(H.combo+1)%3:0;H.comboT=1;H.atk={t:0,combo:H.combo,done:false};ringT=1.4;
   const ranged=classOf().ranged;H.atk.cast=!!ranged;
   const e=nearestEnemy(atkRange()+(ranged?0:1.5));if(e){H.face=Math.atan2(e.x-H.x,e.z-H.z)}ranged?SFX.bolt():SFX.swing();
@@ -311,28 +310,28 @@ function strikeNow(){
   const c=classOf(),heavy=H.atk.combo===2,reach=atkRange()-.2+(heavy?.5:0),fx=Math.sin(H.face),fz=Math.cos(H.face),q=c.ranged;
   if(q){const R=atkRange(),t=nearestEnemy(R),d=t?dist(H.x,H.z,t.x,t.z):R*.5,[lo,hi]=idealBand(),k=d<R*lo?.85:d>R*hi?.9:1.1;/* jarak ideal: seperempat sampai 80% jangkauan */
     shoot(H.x+fx*.7,H.z+fz*.7,H.face,q.speed,weapon().fx||q.color,stat.atk*k*(heavy?1.6:1),true,q.size*(heavy?1.6:1),{sweet:k>1,arrow:q.arrow,splash:q.splash&&(heavy||tal('ledak')>0),pierce:(q.arrow&&heavy)||tal('tembus')>0,life:R/q.speed});return}
-  for(const e of enemies.slice()){if(e.dead)continue;const dx=e.x-H.x,dz=e.z-H.z,d=Math.hypot(dx,dz);
+  for(const e of enemies.slice()){if(e.dead||!canHit(e))continue;const dx=e.x-H.x,dz=e.z-H.z,d=Math.hypot(dx,dz);
     if(d>reach+e.kind.r)continue;if(d>e.kind.r+.6&&(dx*fx+dz*fz)/d<(heavy?.25:.1))continue;
     damageEnemy(e,stat.atk*(heavy?1.7:1),dx/(d||1),dz/(d||1))}
   if(heavy){shockwave(H.x+fx*1.6,H.z+fz*1.6,'#ffbf47',2.4,.3);shake=Math.max(shake,.35);quake(H.x+fx,H.z+fz,H.face);launchAround(H.x+fx*1.8,H.z+fz*1.8,1.8,6)}
 }
 function spin(){
-  if(!playing||paused||cine>0||H.cd.spin>0||S.lvl<2||!needEnemy())return;H.cd.spin=6*stat.cdr;H.atk={t:0,combo:1,done:true,spin:true};H.inv=Math.max(H.inv,.3);SFX.spin();SFX.boom();
+  if(!playing||paused||cine>0||H.cd.spin>0||S.lvl<2)return;H.cd.spin=6*stat.cdr;H.atk={t:0,combo:1,done:true,spin:true};H.inv=Math.max(H.inv,.3);SFX.spin();SFX.boom();
   const id=S.cls||'ksatria';const fr={ksatria:4.6,barbar:5.2,penyihir:5.8,pemanah:4.6}[id];drama(1,.25);FX.push=.6;vfxFrost(H.x,H.z,fr);later(.18,()=>{flash('#cfeaff',.45);launchAround(H.x,H.z,fr,9)});groundMark(H.x,H.z,fr*.9,'#bfe6ff');
   if(id==='pemanah'){for(let n=0;n<14;n++)shoot(H.x,H.z,H.face+n/14*TAU,24,'#ffe9a8',stat.atk*1.7,true,.14,{arrow:true,pierce:true,life:.42});shockwave(H.x,H.z,'#ffe9a8',4,.35);return}
   const R0={ksatria:4.6,barbar:5.2,penyihir:5.8}[id],power={ksatria:2.1,barbar:2.4,penyihir:1.7}[id],col={ksatria:'#ffd35a',barbar:'#ff8a3c',penyihir:'#9fdcff'}[id];
   shockwave(H.x,H.z,col,R0+.4,.45);burst(H.x,height(H.x,H.z)+1,H.z,col,30,7);
-  for(const e of enemies.slice()){const dx=e.x-H.x,dz=e.z-H.z,d=Math.hypot(dx,dz);if(d<R0+e.kind.r){damageEnemy(e,stat.atk*power,dx/(d||1),dz/(d||1));if(id==='penyihir'&&!e.kind.boss&&!e.dead){e.stagger=1.7;e.cool=2.2;e.kx=e.kz=0}}}
+  for(const e of enemies.slice()){if(!canHit(e))continue;const dx=e.x-H.x,dz=e.z-H.z,d=Math.hypot(dx,dz);if(d<R0+e.kind.r){damageEnemy(e,stat.atk*power,dx/(d||1),dz/(d||1));if(id==='penyihir'&&!e.kind.boss&&!e.dead){e.stagger=1.7;e.cool=2.2;e.kx=e.kz=0}}}
 }
 const hasBolt=()=>S.main>=2;
 function bolt(){
-  if(!playing||paused||cine>0||H.cd.bolt>0||!hasBolt()||!needEnemy())return;H.cd.bolt=3.5*stat.cdr;
+  if(!playing||paused||cine>0||H.cd.bolt>0||!hasBolt())return;H.cd.bolt=3.5*stat.cdr;
   const e=nearestEnemy(18);if(e)H.face=Math.atan2(e.x-H.x,e.z-H.z);H.atk={t:0,combo:2,done:true,cast:true};SFX.bolt();SFX.boom();
   const tx=e?e.x:H.x+Math.sin(H.face)*6,tz=e?e.z:H.z+Math.cos(H.face)*6;drama(1.1,.2);FX.push=.5;vfxFireStar(tx,tz);later(.15,()=>{flash('#ffb45a',.4);launchAround(tx,tz,3.5,8)});groundMark(tx,tz,2.8,'#2a0800');
   const id=S.cls||'ksatria',fx=Math.sin(H.face),fz=Math.cos(H.face),more=S.main>=4;
   if(id==='barbar'){const done=new Set();H.atk={t:0,combo:2,done:true};shake=Math.max(shake,.45);
     for(const[i,d] of[2,4.6,7.2].entries())later(i*.1,()=>{const x=H.x+fx*d,z=H.z+fz*d;shockwave(x,z,'#ff8a3c',2.7,.35);burst(x,height(x,z)+.4,z,'#c99a5b',16,6);
-      for(const f of enemies.slice())if(!f.dead&&!done.has(f)&&dist(x,z,f.x,f.z)<2.5+f.kind.r){done.add(f);damageEnemy(f,stat.atk*(more?2.4:1.9)*(1+.25*tal('bumi')));if(!f.kind.boss&&!f.dead){f.stagger=1;f.cool=1.6}}});return}
+      for(const f of enemies.slice())if(!f.dead&&!done.has(f)&&canHit(f)&&dist(x,z,f.x,f.z)<2.5+f.kind.r){done.add(f);damageEnemy(f,stat.atk*(more?2.4:1.9)*(1+.25*tal('bumi')));if(!f.kind.boss&&!f.dead){f.stagger=1;f.cool=1.6}}});return}
   if(id==='pemanah'){for(let i=0,n=more?3:1;i<n;i++)shoot(H.x,H.z,H.face+(i-(n-1)/2)*.16,34,'#7dfff0',stat.atk*3,true,.24,{arrow:true,pierce:true});return}
   if(id==='penyihir'){for(let i=0,n=more?5:3;i<n;i++)shoot(H.x,H.z,H.face+(i-(n-1)/2)*.24,19,'#c9a8ff',stat.atk*1.25,true,.26,{splash:true});return}
   const n=more?3:1;for(let i=0;i<n;i++)shoot(H.x,H.z,H.face+(i-(n-1)/2)*.22,20,'#ffd35a',stat.atk*1.6,true,.26);
@@ -749,7 +748,7 @@ function updateFx(dt){
   for(let i=shots.length-1;i>=0;i--){const s=shots[i];s.life-=dt;s.x+=s.vx*dt;s.z+=s.vz*dt;s.y=lerp(s.y,height(s.x,s.z)+1.2,dt*8);s.m.position.set(s.x,s.y,s.z);if(!s.arrow)s.m.rotation.x+=dt*9;
     if(Math.random()<dt*22)burst(s.x,s.y,s.z,s.color,1,1);
     if(Dun&&!dunCell(s.x,s.z))s.life=0;
-    if(s.friendly){for(const e of enemies){if(e.dead||s.hit.has(e))continue;if(dist(s.x,s.z,e.x,e.z)<e.kind.r+.55){s.hit.add(e);{damageEnemy(e,s.dmg,s.vx/40,s.vz/40);if(s.sweet)floatText(e.x,height(e.x,e.z)+e.top+.4,e.z,'Tepat!','#9dff8a')}
+    if(s.friendly){for(const e of enemies){if(e.dead||s.hit.has(e)||!canHit(e))continue;if(dist(s.x,s.z,e.x,e.z)<e.kind.r+.55){s.hit.add(e);{damageEnemy(e,s.dmg,s.vx/40,s.vz/40);if(s.sweet)floatText(e.x,height(e.x,e.z)+e.top+.4,e.z,'Tepat!','#9dff8a')}
           if(s.splash){shockwave(s.x,s.z,s.color,2.4,.28);for(const f of enemies.slice())if(f!==e&&!f.dead&&dist(s.x,s.z,f.x,f.z)<2.2+f.kind.r)damageEnemy(f,s.dmg*.6)}
           if(!s.pierce){s.life=Math.min(s.life,0);break}}}}
     else if(dist(s.x,s.z,H.x,H.z)<.75){hurt(s.dmg);s.life=0}
