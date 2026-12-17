@@ -207,7 +207,7 @@ const AURAS={
 };
 const auraGlow=glow('#ffd35a',3.2,scene,.0);auraGlow.visible=false;
 function appearanceView(){
-  modal('Penampilan',[el('p','Aura mengelilingi pahlawan dan mewarnai tebasan. Buka dengan menyelesaikan tantangan.'),Object.assign(el('div',undefined,'list'),{}),btn('Kembali',settings,'main foot')]);
+  modal('Penampilan',[el('p','Aura mengelilingi pahlawan dan mewarnai tebasan. Buka dengan menyelesaikan tantangan.'),Object.assign(el('div',undefined,'list'),{}),btn('Kembali',settings,'main kembali')]);
   const l=$('modal').querySelector('.list');
   for(const id in AURAS){const a=AURAS[id],ok=a.open(),b=btn('',()=>{if(!ok)return;S.aura=id;paintGear();persist();appearanceView()},'choice');
     b.append(el('span',a.name+(S.aura===id||(!S.aura&&!id)?'  (dipakai)':'')),el('small',ok?(a.c?'Terbuka':'Tampilan bawaan'):'Terkunci: '+a.hint));b.disabled=!ok;b.style.opacity=ok?1:.74;l.append(b)}
@@ -236,7 +236,7 @@ function checkBadges(dt){
   for(const b of BADGES)if(!S.badges[b[0]]&&b[3]()){S.badges[b[0]]=1;S.gold+=60;toast('Lencana: '+b[1]+'  (+60 koin)',3800);SFX.quest&&SFX.quest();persist()}
 }
 function badgesView(){
-  modal('Lencana',[el('p','Peringkat: '+rankName()+'  ('+badgeCount()+'/'+BADGES.length+' lencana)'),Object.assign(el('div',undefined,'list'),{}),btn('Kembali',settings,'main foot')]);
+  modal('Lencana',[el('p','Peringkat: '+rankName()+'  ('+badgeCount()+'/'+BADGES.length+' lencana)'),Object.assign(el('div',undefined,'list'),{}),btn('Kembali',settings,'main kembali')]);
   const l=$('modal').querySelector('.list');
   for(const b of BADGES){const ok=!!S.badges[b[0]],row=el('div',undefined,'choice');row.append(el('span',(ok?'● ':'○ ')+b[1]),el('small',b[2]+(ok?'':(b[4]?'  ('+b[4]()+')':''))));row.style.opacity=ok?1:.78;l.append(row)}
 }
@@ -246,7 +246,7 @@ const ARENA_BOSSES=[['akar',()=>S.main>1],['batu',()=>S.main>2],['ratu',()=>S.ma
 function arenaView(){
   const open=ARENA_BOSSES.filter(b=>b[1]()),out=dist(H.x,H.z,0,0)>=26&&!Dun&&!bossNow&&!R.wave&&!race;
   modal('Arena bos',[el('p',open.length?'Lawan ulang bos yang sudah kamu kalahkan dengan darah dan serangan lebih besar. Tidak ada koin yang hilang kalau tumbang, tetapi hadiahnya lebih kecil dari pertarungan cerita.':'Kalahkan bos pertama dulu untuk membuka arena.','hint'),
-    el('p',out?'Pilih bos:':'Pergi ke luar desa dalam keadaan aman untuk memulai.','hint'),Object.assign(el('div',undefined,'list'),{}),btn('Kembali',settings,'main foot')]);
+    el('p',out?'Pilih bos:':'Pergi ke luar desa dalam keadaan aman untuk memulai.','hint'),Object.assign(el('div',undefined,'list'),{}),btn('Kembali',settings,'main kembali')]);
   const l=$('modal').querySelector('.list');
   for(const[id] of open){const b=btn('',()=>arenaTier(id),'choice');b.append(el('span',KIND[id].name),el('small',(out?'':'Pergi ke luar desa dulu. ')+(S.arena[id]?'Terbaik: Tingkat '+'I'.repeat(S.arena[id]):'Belum pernah ditantang')));b.disabled=!out;l.append(b)}
 }
@@ -387,7 +387,7 @@ function bossSpawn(type,x,z){const e=spawn(type,x,z,{tag:'boss',aggro:22});bossN
 function failStage(){bossNow=null;const t=S.main;setupStage();if(t===3)toast('Dimas menunggu di salju. Coba lagi.')}
 function onKill(e){
   if(e.arena){arenaWin(e);return}
-  abuKill(e);b3Kill(e);
+  coachKill(e);abuKill(e);b3Kill(e);
   if(e.tag==='boss'&&!R.won){
     const stage={akar:1,batu:2,ratu:3,raja:5}[e.type]||e.kind.stage;
     if(stage===S.main){R.won=true;clearEnemies('quest');hazards.forEach(h=>h.dmg=0);
@@ -397,7 +397,7 @@ function onKill(e){
   if(S.side.wolf&&S.side.wolf.state===1&&e.type==='serigala')S.side.wolf.n=Math.min(8,S.side.wolf.n+1);
 }
 function updateStory(dt){
-  abuStory();b3Story(dt);const m=S.main;if(R.won)return;
+  coachTick(dt);abuStory();b3Story(dt);const m=S.main;if(R.won)return;
   if(m===1&&R.n>=6&&!bossNow&&!enemies.some(e=>e.type==='akar')&&dist(H.x,H.z,-72,8)<30){R.boss=true;bossSpawn('akar',-72,8)}
   if(m===2&&R.boss&&!enemies.some(e=>e.type==='batu')&&dist(H.x,H.z,62,-12)<26)bossSpawn('batu',62,-14);
   if(m===3&&child){
@@ -548,7 +548,7 @@ function bag(){
 }
 function talentsView(){
   const rows=(TALENTS[S.cls]||[]).map(([k,n,d])=>{const b=el('div',undefined,'choice');b.append(el('span',n+'  '+'●'.repeat(tal(k))+'○'.repeat(3-tal(k))),el('small',d));return b});
-  modal('Bakat '+classOf().name,[el('p','Satu bakat baru ditawarkan setiap naik level. Tiap bakat bisa dipilih sampai tiga kali.'),Object.assign(el('div',undefined,'list'),{}),btn('Kembali',settings,'main foot')]);
+  modal('Bakat '+classOf().name,[el('p','Satu bakat baru ditawarkan setiap naik level. Tiap bakat bisa dipilih sampai tiga kali.'),Object.assign(el('div',undefined,'list'),{}),btn('Kembali',settings,'main kembali')]);
   $('modal').querySelector('.list').append(...rows);
 }
 function settings(){
@@ -856,7 +856,7 @@ function begin(state){
   setupStage();placeChests();placeSideItems();syncVillage();makePet(S.pet&&PETS[S.pet].own()?S.pet:'');
   $('title').hidden=true;$('hud').hidden=false;camPos.set(0,12,22);look.set(0,2,7);
   if(S.main>=1&&!dailyNow())later(6,()=>{if(!Dun)toast('Ruang harian baru menanti di gerbang ungu',3500)});
-  if(S.main===0)talk('Nyai Sekar (memanggil)',['Penjaga! Kemarilah, ke dekat Lentera Agung. Waktu kita tidak banyak.'],[['Datang']]);
+  coachStart();
 }
 $('bNew').onclick=()=>{if(saved&&!$('bNew').dataset.sure){$('bNew').dataset.sure=1;$('bNew').textContent='Tekan lagi, progres lama dihapus';return}const d=S.diff||(saved&&saved.diff);pickClass('ksatria',cls=>{begin(Object.assign(fresh(),{cls}));S.diff=d;persist()})};
 $('bCont').onclick=()=>begin(JSON.parse(JSON.stringify(saved)));

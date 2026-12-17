@@ -29,7 +29,14 @@ button{font:700 15px var(--body);color:var(--ink);background:var(--panel);border
 button:focus-visible{outline:3px solid var(--teal);outline-offset:2px}
 button:disabled{opacity:.42;cursor:default}
 .choice:disabled{opacity:.74}
-.foot{position:sticky;bottom:-14px;margin-top:10px;box-shadow:0 -16px 12px -6px #101735,0 14px 0 0 #101735}
+#coach{position:absolute;left:50%;bottom:36%;transform:translateX(-50%);width:max-content;max-width:min(86vw,420px);z-index:3;display:flex;flex-direction:column;align-items:center;gap:8px;padding:12px 16px 8px;border:1px solid #ffd35a88;border-radius:14px;background:#101735ee;color:#eef1ff;text-align:center;box-shadow:0 8px 28px #0008}
+#coach p{margin:0;font:600 16px/1.4 var(--body,inherit)}
+#coach .dots{display:flex;gap:6px}#coach .dots i{width:22px;height:5px;border-radius:3px;background:#3a456f}#coach .dots i.ok{background:#ffd35a}#coach .dots i.now{background:#fff}
+#coach button{min-height:44px;padding:0 14px;background:none;border:0;color:#b9c3ee;font:500 14px inherit;text-decoration:underline;cursor:pointer}
+#bAtk.hint,#bDodge.hint{animation:hintPulse 1.1s ease-in-out infinite}
+@keyframes hintPulse{50%{box-shadow:0 0 0 10px rgba(255,211,90,.35),0 0 24px #ffd35a}}
+@media (prefers-reduced-motion:reduce){#bAtk.hint,#bDodge.hint{animation:none;box-shadow:0 0 0 6px rgba(255,211,90,.55)}}
+.kembali{position:sticky;bottom:-14px;margin-top:10px;box-shadow:0 -16px 12px -6px #101735,0 14px 0 0 #101735}
 button.main{background:linear-gradient(#ffd577,#f0a52a);color:#2a1800;border-color:#ffe3a4}
 svg.i{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 #hud>*{position:absolute}
@@ -1508,7 +1515,7 @@ const AURAS={
 };
 const auraGlow=glow('#ffd35a',3.2,scene,.0);auraGlow.visible=false;
 function appearanceView(){
-  modal('Penampilan',[el('p','Aura mengelilingi pahlawan dan mewarnai tebasan. Buka dengan menyelesaikan tantangan.'),Object.assign(el('div',undefined,'list'),{}),btn('Kembali',settings,'main foot')]);
+  modal('Penampilan',[el('p','Aura mengelilingi pahlawan dan mewarnai tebasan. Buka dengan menyelesaikan tantangan.'),Object.assign(el('div',undefined,'list'),{}),btn('Kembali',settings,'main kembali')]);
   const l=$('modal').querySelector('.list');
   for(const id in AURAS){const a=AURAS[id],ok=a.open(),b=btn('',()=>{if(!ok)return;S.aura=id;paintGear();persist();appearanceView()},'choice');
     b.append(el('span',a.name+(S.aura===id||(!S.aura&&!id)?'  (dipakai)':'')),el('small',ok?(a.c?'Terbuka':'Tampilan bawaan'):'Terkunci: '+a.hint));b.disabled=!ok;b.style.opacity=ok?1:.74;l.append(b)}
@@ -1537,7 +1544,7 @@ function checkBadges(dt){
   for(const b of BADGES)if(!S.badges[b[0]]&&b[3]()){S.badges[b[0]]=1;S.gold+=60;toast('Lencana: '+b[1]+'  (+60 koin)',3800);SFX.quest&&SFX.quest();persist()}
 }
 function badgesView(){
-  modal('Lencana',[el('p','Peringkat: '+rankName()+'  ('+badgeCount()+'/'+BADGES.length+' lencana)'),Object.assign(el('div',undefined,'list'),{}),btn('Kembali',settings,'main foot')]);
+  modal('Lencana',[el('p','Peringkat: '+rankName()+'  ('+badgeCount()+'/'+BADGES.length+' lencana)'),Object.assign(el('div',undefined,'list'),{}),btn('Kembali',settings,'main kembali')]);
   const l=$('modal').querySelector('.list');
   for(const b of BADGES){const ok=!!S.badges[b[0]],row=el('div',undefined,'choice');row.append(el('span',(ok?'● ':'○ ')+b[1]),el('small',b[2]+(ok?'':(b[4]?'  ('+b[4]()+')':''))));row.style.opacity=ok?1:.78;l.append(row)}
 }
@@ -1547,7 +1554,7 @@ const ARENA_BOSSES=[['akar',()=>S.main>1],['batu',()=>S.main>2],['ratu',()=>S.ma
 function arenaView(){
   const open=ARENA_BOSSES.filter(b=>b[1]()),out=dist(H.x,H.z,0,0)>=26&&!Dun&&!bossNow&&!R.wave&&!race;
   modal('Arena bos',[el('p',open.length?'Lawan ulang bos yang sudah kamu kalahkan dengan darah dan serangan lebih besar. Tidak ada koin yang hilang kalau tumbang, tetapi hadiahnya lebih kecil dari pertarungan cerita.':'Kalahkan bos pertama dulu untuk membuka arena.','hint'),
-    el('p',out?'Pilih bos:':'Pergi ke luar desa dalam keadaan aman untuk memulai.','hint'),Object.assign(el('div',undefined,'list'),{}),btn('Kembali',settings,'main foot')]);
+    el('p',out?'Pilih bos:':'Pergi ke luar desa dalam keadaan aman untuk memulai.','hint'),Object.assign(el('div',undefined,'list'),{}),btn('Kembali',settings,'main kembali')]);
   const l=$('modal').querySelector('.list');
   for(const[id] of open){const b=btn('',()=>arenaTier(id),'choice');b.append(el('span',KIND[id].name),el('small',(out?'':'Pergi ke luar desa dulu. ')+(S.arena[id]?'Terbaik: Tingkat '+'I'.repeat(S.arena[id]):'Belum pernah ditantang')));b.disabled=!out;l.append(b)}
 }
@@ -1688,7 +1695,7 @@ function bossSpawn(type,x,z){const e=spawn(type,x,z,{tag:'boss',aggro:22});bossN
 function failStage(){bossNow=null;const t=S.main;setupStage();if(t===3)toast('Dimas menunggu di salju. Coba lagi.')}
 function onKill(e){
   if(e.arena){arenaWin(e);return}
-  abuKill(e);b3Kill(e);
+  coachKill(e);abuKill(e);b3Kill(e);
   if(e.tag==='boss'&&!R.won){
     const stage={akar:1,batu:2,ratu:3,raja:5}[e.type]||e.kind.stage;
     if(stage===S.main){R.won=true;clearEnemies('quest');hazards.forEach(h=>h.dmg=0);
@@ -1698,7 +1705,7 @@ function onKill(e){
   if(S.side.wolf&&S.side.wolf.state===1&&e.type==='serigala')S.side.wolf.n=Math.min(8,S.side.wolf.n+1);
 }
 function updateStory(dt){
-  abuStory();b3Story(dt);const m=S.main;if(R.won)return;
+  coachTick(dt);abuStory();b3Story(dt);const m=S.main;if(R.won)return;
   if(m===1&&R.n>=6&&!bossNow&&!enemies.some(e=>e.type==='akar')&&dist(H.x,H.z,-72,8)<30){R.boss=true;bossSpawn('akar',-72,8)}
   if(m===2&&R.boss&&!enemies.some(e=>e.type==='batu')&&dist(H.x,H.z,62,-12)<26)bossSpawn('batu',62,-14);
   if(m===3&&child){
@@ -1849,7 +1856,7 @@ function bag(){
 }
 function talentsView(){
   const rows=(TALENTS[S.cls]||[]).map(([k,n,d])=>{const b=el('div',undefined,'choice');b.append(el('span',n+'  '+'●'.repeat(tal(k))+'○'.repeat(3-tal(k))),el('small',d));return b});
-  modal('Bakat '+classOf().name,[el('p','Satu bakat baru ditawarkan setiap naik level. Tiap bakat bisa dipilih sampai tiga kali.'),Object.assign(el('div',undefined,'list'),{}),btn('Kembali',settings,'main foot')]);
+  modal('Bakat '+classOf().name,[el('p','Satu bakat baru ditawarkan setiap naik level. Tiap bakat bisa dipilih sampai tiga kali.'),Object.assign(el('div',undefined,'list'),{}),btn('Kembali',settings,'main kembali')]);
   $('modal').querySelector('.list').append(...rows);
 }
 function settings(){
@@ -2157,7 +2164,7 @@ function begin(state){
   setupStage();placeChests();placeSideItems();syncVillage();makePet(S.pet&&PETS[S.pet].own()?S.pet:'');
   $('title').hidden=true;$('hud').hidden=false;camPos.set(0,12,22);look.set(0,2,7);
   if(S.main>=1&&!dailyNow())later(6,()=>{if(!Dun)toast('Ruang harian baru menanti di gerbang ungu',3500)});
-  if(S.main===0)talk('Nyai Sekar (memanggil)',['Penjaga! Kemarilah, ke dekat Lentera Agung. Waktu kita tidak banyak.'],[['Datang']]);
+  coachStart();
 }
 $('bNew').onclick=()=>{if(saved&&!$('bNew').dataset.sure){$('bNew').dataset.sure=1;$('bNew').textContent='Tekan lagi, progres lama dihapus';return}const d=S.diff||(saved&&saved.diff);pickClass('ksatria',cls=>{begin(Object.assign(fresh(),{cls}));S.diff=d;persist()})};
 $('bCont').onclick=()=>begin(JSON.parse(JSON.stringify(saved)));
@@ -2703,6 +2710,67 @@ function b3Map(c,dot){
   else{c.fillStyle='#3a2f66';c.beginPath();c.arc(MX,0,55,0,TAU);c.fill();for(const[x,z,r] of POOLS)dot(x,z,'#6a4fe0',r);dot(MIST_BACK.x,MIST_BACK.z,'#52e3c6',2);if(S.main===16)SEALS.forEach(([x,z],i)=>{if(!((R.lit||0)>>i&1))dot(x,z,'#ffd35a',1.8)})}
 }
 if(!playing)offerContinue();
+
+/* ================= MENIT PERTAMA: pembuka sinematik dan panduan bertahap ================= */
+KIND.boneka={name:'Boneka Jerami',hp:90,dmg:0,spd:0,xp:20,gold:6,r:.75,reach:0,wind:99,color:'#d9b35c',rig:'slime'};
+const touchUI=matchMedia('(pointer:coarse)').matches;
+const COACH=[
+  {t:()=>touchUI?'Geser joystick di kiri bawah untuk berjalan':'Tekan W A S D untuk berjalan',hint:null},
+  {t:()=>touchUI?'Dekati boneka jerami, lalu ketuk tombol pedang':'Dekati boneka jerami, lalu tekan J',hint:'bAtk'},
+  {t:()=>touchUI?'Ketuk tombol » untuk berguling menghindar':'Tekan Spasi untuk berguling menghindar',hint:'bDodge'},
+  {t:()=>'Ikuti panah kuning ke Nyai Sekar di dekat Lentera Agung',hint:null}
+];
+let coachEl=null,opening=false,coachStep=-1,coachPos=null;
+function coachDom(){
+  if(coachEl)return coachEl;
+  coachEl=document.createElement('div');coachEl.id='coach';coachEl.setAttribute('role','status');coachEl.setAttribute('aria-live','polite');coachEl.hidden=true;
+  coachEl.innerHTML='<div class="dots" aria-hidden="true"></div><p></p><button type="button">Lewati panduan</button>';
+  coachEl.querySelector('button').onclick=()=>coachEnd(true);
+  $('hud').append(coachEl);return coachEl;
+}
+function coachShow(i){
+  const c=coachDom();coachStep=i;S.tut=i;c.hidden=false;c.querySelector('p').textContent=COACH[i].t();
+  c.querySelector('.dots').innerHTML=COACH.map((_,k)=>`<i class="${k<i?'ok':k===i?'now':''}"></i>`).join('');
+  for(const id of['bAtk','bDodge'])$(id).classList.toggle('hint',COACH[i].hint===id);
+}
+function coachEnd(skipped){
+  S.tut=99;coachStep=-1;if(coachEl)coachEl.hidden=true;for(const id of['bAtk','bDodge'])$(id).classList.remove('hint');
+  enemies.filter(e=>e.type==='boneka').forEach(despawn);
+  if(!skipped)toast('Siap! Kamu sudah paham dasarnya',2600);
+}
+function coachReward(n,gold,label){S.gold+=gold;gainXp(n);floatText(H.x,height(H.x,H.z)+2.4,H.z,label||('+'+n+' XP'),'#ffd35a');SFX.quest();burst(H.x,height(H.x,H.z)+1,H.z,'#ffd35a',16,4)}
+function coachStart(){
+  if(S.main>=1){S.tut=99;return}
+  if(S.tut===undefined)S.tut=0;
+  if(S.tut>=99)return;
+  if(S.tut>0){coachShow(Math.min(S.tut,COACH.length-1));coachPos={x:H.x,z:H.z};return}
+  /* pembuka sinematik: kamera mengitari Lentera Agung yang retak */
+  opening=true;cine=5.6;cineTarget={x:0,z:0,top:3.4};releaseInput();SFX.boom();
+  const c=$('cine');c.querySelector('b').textContent='Lembah Surya';c.querySelector('span').textContent='Lentera Agung retak. Cahayanya padam satu per satu.';c.classList.add('on');$('hud').classList.add('cine');
+  shockwave(0,0,'#ffd35a',9,1.2);
+  setTimeout(()=>{if(opening&&cine>0){c.querySelector('b').textContent='Tiga Bara dicuri';c.querySelector('span').textContent='Hanya seorang Penjaga yang bisa menyalakannya kembali.';SFX.level()}},2900);
+}
+function openingDone(){
+  if(!opening)return;opening=false;if(cine>0){cine=0;$('cine').classList.remove('on');$('hud').classList.remove('cine');cineTarget=null}
+  coachPos={x:H.x,z:H.z};coachShow(0);
+}
+addEventListener('pointerdown',()=>{if(opening&&cine<4.8)openingDone()},true);
+addEventListener('keydown',e=>{if(opening&&cine<4.8&&e.code!=='Escape')openingDone()},true);
+function coachTick(dt){
+  if(opening&&cine<=0)openingDone();
+  if(S.tut===undefined||S.tut>=99||coachStep<0||!playing)return;
+  if(S.main>=1){coachEnd(true);return}
+  if(coachStep===0&&dist(H.x,H.z,coachPos.x,coachPos.z)>5){coachReward(4,5,'+5 koin');coachShow(1)}
+  else if(coachStep===1){
+    if(!enemies.some(e=>e.type==='boneka'&&!e.dead)){
+      for(const[dx,dz] of[[4,4],[-4,4],[4,-4],[-4,-4],[0,6],[6,0],[-6,0],[0,-6]]){const x=H.x+dx,z=H.z+dz;if(walkable(x,z)&&dist(x,z,0,0)>9){spawn('boneka',x,z,{tag:'latihan',aggro:0});break}}
+    }
+  }
+  else if(coachStep===2&&(H.dash>0||H.cd.dodge>0)){coachReward(8,5,'Bagus! +8 XP');coachShow(3)}
+}
+function coachKill(e){
+  if(e.type==='boneka'&&coachStep===1){later(.6,()=>{coachReward(0,0,'Mantap!');coachShow(2)})}
+}
 
 }catch(e){console.error(e);fail()}
 })();
