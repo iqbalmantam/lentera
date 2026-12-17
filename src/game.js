@@ -295,9 +295,14 @@ function die(){const arena=bossNow&&bossNow.arena;if(!arena)S.deaths=(S.deaths||
 }
 function h_dmgoff(){hazards.forEach(h=>h.dmg=0)}
 const atkRange=()=>Math.max(2,classOf().range+(weapon().rng||0)+(shield().rng||0)+tal('sapu')*.4+tal('jauh')*1.5);
+/* serangan hanya bisa dilakukan kalau ada musuh yang terlihat di layar */
+let lastFrameAt=0,noEnemyT=0;const _pv=new THREE.Vector3();
+function onScreen(e){_pv.set(e.x,height(e.x,e.z)+1,e.z).project(camera);return _pv.z<1&&Math.abs(_pv.x)<=1&&Math.abs(_pv.y)<=1}
+function seesEnemy(){if(performance.now()-lastFrameAt>400)return true;for(const e of enemies)if(!e.dead&&onScreen(e))return true;return false}
+function needEnemy(){if(seesEnemy())return true;if(performance.now()-noEnemyT>1800){noEnemyT=performance.now();toast('Tidak ada musuh di layar',1200)}return false}
 function nearestEnemy(range){let best=null,bd=range;for(const e of enemies){if(e.dead)continue;const d=dist(H.x,H.z,e.x,e.z)-e.kind.r;if(d<bd){bd=d;best=e}}return best}
 function attack(){
-  if(!playing||paused||cine>0)return;if(H.atk.t<.68){H.queued=true;return}
+  if(!playing||paused||cine>0||!needEnemy())return;if(H.atk.t<.68){H.queued=true;return}
   H.combo=H.comboT>0?(H.combo+1)%3:0;H.comboT=1;H.atk={t:0,combo:H.combo,done:false};ringT=1.4;
   const ranged=classOf().ranged;H.atk.cast=!!ranged;
   const e=nearestEnemy(atkRange()+(ranged?0:1.5));if(e){H.face=Math.atan2(e.x-H.x,e.z-H.z)}ranged?SFX.bolt():SFX.swing();
@@ -312,7 +317,7 @@ function strikeNow(){
   if(heavy){shockwave(H.x+fx*1.6,H.z+fz*1.6,'#ffbf47',2.4,.3);shake=Math.max(shake,.35);quake(H.x+fx,H.z+fz,H.face);launchAround(H.x+fx*1.8,H.z+fz*1.8,1.8,6)}
 }
 function spin(){
-  if(!playing||paused||cine>0||H.cd.spin>0||S.lvl<2)return;H.cd.spin=6*stat.cdr;H.atk={t:0,combo:1,done:true,spin:true};H.inv=Math.max(H.inv,.3);SFX.spin();SFX.boom();
+  if(!playing||paused||cine>0||H.cd.spin>0||S.lvl<2||!needEnemy())return;H.cd.spin=6*stat.cdr;H.atk={t:0,combo:1,done:true,spin:true};H.inv=Math.max(H.inv,.3);SFX.spin();SFX.boom();
   const id=S.cls||'ksatria';const fr={ksatria:4.6,barbar:5.2,penyihir:5.8,pemanah:4.6}[id];drama(1,.25);FX.push=.6;vfxFrost(H.x,H.z,fr);later(.18,()=>{flash('#cfeaff',.45);launchAround(H.x,H.z,fr,9)});groundMark(H.x,H.z,fr*.9,'#bfe6ff');
   if(id==='pemanah'){for(let n=0;n<14;n++)shoot(H.x,H.z,H.face+n/14*TAU,24,'#ffe9a8',stat.atk*1.7,true,.14,{arrow:true,pierce:true,life:.42});shockwave(H.x,H.z,'#ffe9a8',4,.35);return}
   const R0={ksatria:4.6,barbar:5.2,penyihir:5.8}[id],power={ksatria:2.1,barbar:2.4,penyihir:1.7}[id],col={ksatria:'#ffd35a',barbar:'#ff8a3c',penyihir:'#9fdcff'}[id];
@@ -321,7 +326,7 @@ function spin(){
 }
 const hasBolt=()=>S.main>=2;
 function bolt(){
-  if(!playing||paused||cine>0||H.cd.bolt>0||!hasBolt())return;H.cd.bolt=3.5*stat.cdr;
+  if(!playing||paused||cine>0||H.cd.bolt>0||!hasBolt()||!needEnemy())return;H.cd.bolt=3.5*stat.cdr;
   const e=nearestEnemy(18);if(e)H.face=Math.atan2(e.x-H.x,e.z-H.z);H.atk={t:0,combo:2,done:true,cast:true};SFX.bolt();SFX.boom();
   const tx=e?e.x:H.x+Math.sin(H.face)*6,tz=e?e.z:H.z+Math.cos(H.face)*6;drama(1.1,.2);FX.push=.5;vfxFireStar(tx,tz);later(.15,()=>{flash('#ffb45a',.4);launchAround(tx,tz,3.5,8)});groundMark(tx,tz,2.8,'#2a0800');
   const id=S.cls||'ksatria',fx=Math.sin(H.face),fz=Math.cos(H.face),more=S.main>=4;
@@ -804,7 +809,7 @@ function updateHud(dt){
 let last=performance.now(),areaName='',titleMode=true,autosave=0;
 const camPos=new V3(0,30,40),look=new V3(0,3,0);
 const SUN_OFF=new V3(18,34,-14),SUN_R=new V3(0,1,0).cross(SUN_OFF).normalize(),SUN_U=SUN_OFF.clone().normalize().cross(SUN_R),snapT=new V3();
-function frame(now){
+function frame(now){lastFrameAt=performance.now();
   xrayMat.visible=!titleMode;
   const raw=(now-last)/1000,dt=clamp(raw,0,.05);last=now;watchFps(raw);if(showFps)$('fps').textContent=Math.round(fps.value)+' fps, grafis '+['tinggi','sedang','ringan'][tier];T+=dt;uTime.value=T;
   curDt=dt;

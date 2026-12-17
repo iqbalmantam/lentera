@@ -26,7 +26,7 @@ function quake(x,z,face){const g=[];
 /* pamungkas: Amukan Lentera */
 function charge(n){if(FX.ulting<=0)FX.rage=Math.min(100,FX.rage+n)}
 function ultimate(){
-  if(!playing||paused||cine>0||FX.rage<100||H.hp<=0)return;
+  if(!playing||paused||cine>0||FX.rage<100||H.hp<=0||!needEnemy())return;
   FX.rage=0;FX.ulting=2.6;H.inv=Math.max(H.inv,2.6);H.atk={t:0,combo:2,done:true,cast:true};drama(2.2,.7);FX.push=1;
   SFX.quest();const x=H.x,z=H.z,y=height(x,z);floatText(x,y+3.4,z,'Amukan Lentera!','#ffd35a');
   for(let i=0;i<6;i++)later(i*.09,()=>shockwave(x,z,'#ffd35a',7-i,.25));
