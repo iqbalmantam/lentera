@@ -208,6 +208,9 @@ function chunked(geo,mat,list,place,opts){
     m.castShadow=opts.cast;m.receiveShadow=true;m.userData.full=items.length;scene.add(m);out.push(m)}
   return out}
 const foliageMat=new THREE.MeshStandardMaterial({vertexColors:true,flatShading:true,roughness:.85});
+/* pohon bergoyang tertiup angin: makin tinggi makin goyang, tiap pohon punya fase sendiri */
+function swayShader(m){m.onBeforeCompile=s=>{s.uniforms.uTime=uTime;s.vertexShader='uniform float uTime;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nfloat ph=instanceMatrix[3].x*.31+instanceMatrix[3].z*.23;float gust=.6+.4*sin(uTime*.35+ph*.3);float a=position.y*position.y*.011*gust;transformed.x+=sin(uTime*1.25+ph)*a;transformed.z+=cos(uTime*.95+ph*1.3)*a*.7;')};return m}
+swayShader(foliageMat);
 function instanced(geo,list,cast=true,mat=vmat){
   for(const t of list)if(typeof t.c==='string')t.c=C(t.c).convertSRGBToLinear();
   return chunked(geo,mat,list,(d,t)=>{d.position.set(t.x,height(t.x,t.z)-.06,t.z);d.rotation.set(0,t.r,0);d.scale.setScalar(t.s)},{cast})}
@@ -227,7 +230,7 @@ const free=(x,z,pad)=>walkable(x,z)&&pathDist(x,z)>pad&&Math.hypot(x,z)>22&&KEEP
   for(const k in lists){if(!lists[k].length)continue;
     if(!USE[k]){const geo=MODEL[k]();for(const t of lists[k]){const f=footprint(geo,t.s);if(f)solid(t.x,t.z,clamp(f.rad*.82,.35,1.5))}instanced(geo,lists[k],true,foliageMat);continue}
     const[name,size]=USE[k],p=prop(name),geo=p.g.clone(),sc=k==='rock'?size/Math.max(p.size.x,p.size.z):size/p.size.y;geo.scale(sc,sc,sc);
-    let mat=p.mat;
+    let mat=k==='rock'?p.mat:swayShader(p.mat.clone());
     for(const t of lists[k]){const f=footprint(geo,t.s);if(f)solid(t.x,t.z,f.rad*(k==='rock'?.85:.8))}
     instanced(geo,lists[k],true,mat)}
   const fl=[];for(let i=0;i<1100;i++){const x=rr(-45,30),z=rr(-30,40);if(height(x,z)<-.3||pathDist(x,z)<2.4||Math.hypot(x,z)<9)continue;fl.push({x,z,r:0,s:rr(.7,1.3),c:['#ffffff','#ffd357','#ff8fb3','#9ec5ff'][i%4]})}
