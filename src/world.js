@@ -29,12 +29,15 @@ const POND={x:-15,z:19,r:7};
 const AX=-400,ABU_AT={x:11,z:2.2};
 /* Bab 3: Kuburan Tua (KX) dan Area Mistis (MX) */
 const KX=-800,MX=-1200,KUBUR_AT={x:-17.5,z:-2.5};
+/* Bab 4: Dataran Badai (BX) */
+const BX=-1600;
+const badaiOK=(x,z)=>Math.hypot(x-BX,z)<58;
 const POOLS=[[-14,16,4],[16,6,5],[-26,-20,5],[22,-26,4]].map(([x,z,r])=>[MX+x,z,r]);
 const kuburOK=(x,z)=>Math.hypot(x-KX,z)<58;
 const mistisOK=(x,z)=>Math.hypot(x-MX,z)<56&&POOLS.every(l=>Math.hypot(x-l[0],z-l[1])>l[2]+.3);
 const LAVA=[[-14,24,4.5],[15,-2,5.5],[-24,-24,6.5],[9,31,3.5],[-42,20,5],[41,-10,3.5],[14,-33,3.5],[-12,6,3]].map(([x,z,r])=>[AX+x,z,r]);
 const abuOK=(x,z)=>Math.hypot(x-AX,z)<56&&LAVA.every(l=>Math.hypot(x-l[0],z-l[1])>l[2]+.35);
-function areaAt(x,z){if(x>300)return'bawah';if(x<-1000)return'mistis';if(x<-600)return'kubur';if(x<-300)return'abu';let best='desa',bv=1e9;for(const k in AREA){const a=AREA[k],v=dist(x,z,a.x,a.z)/a.r;if(v<bv){bv=v;best=k}}return best}
+function areaAt(x,z){if(x>300)return'bawah';if(x<-1400)return'badai';if(x<-1000)return'mistis';if(x<-600)return'kubur';if(x<-300)return'abu';let best='desa',bv=1e9;for(const k in AREA){const a=AREA[k],v=dist(x,z,a.x,a.z)/a.r;if(v<bv){bv=v;best=k}}return best}
 function height(x,z){
   if(x>300)return 0;/* ruang bawah tanah */
   if(x<-300)return .2+(noise(x*.09,z*.09)-.5)*.7;
@@ -47,7 +50,7 @@ function height(x,z){
   const edge=Math.hypot(x,z)+(noise(x*.06,z*.06)-.5)*14;
   return lerp(h,-5,smooth(96,112,edge));
 }
-const walkable=(x,z)=>x>300?dunOK(x,z):x<-1000?mistisOK(x,z):x<-600?kuburOK(x,z):x<-300?abuOK(x,z):height(x,z)>-.75&&Math.hypot(x,z)<103;
+const walkable=(x,z)=>x>300?dunOK(x,z):x<-1400?badaiOK(x,z):x<-1000?mistisOK(x,z):x<-600?kuburOK(x,z):x<-300?abuOK(x,z):height(x,z)>-.75&&Math.hypot(x,z)<103;
 
 /* ---------- renderer ---------- */
 const canvas=$('c');
@@ -319,7 +322,7 @@ const motes=(()=>{const N=coarse?220:420,g=new THREE.BufferGeometry(),a=new Floa
   const m=new THREE.PointsMaterial({map:glowTex,size:.3,transparent:true,blending:THREE.AdditiveBlending,depthWrite:false,color:0xfff0b0});
   const p=new THREE.Points(g,m);p.frustumCulled=false;scene.add(p);return{p,a,seed,m,N}})();
 function updateMotes(t,cx,cz,area){sky.position.copy(camera.position);sky.visible=area!=='bawah';
-  const snow=area==='salju',ember=area==='abu';motes.m.color.set(area==='kubur'?0x7dffb0:area==='mistis'?0xb79cff:ember?0xff7a2a:snow?0xffffff:area==='gerhana'?0xc77dff:area==='hutan'?0x8dffd0:area==='ruin'?0xffcf7a:0xfff0b0);
+  const snow=area==='salju',ember=area==='abu';motes.m.color.set(area==='kubur'?0x7dffb0:area==='mistis'?0xb79cff:area==='badai'?0x9fd0ff:ember?0xff7a2a:snow?0xffffff:area==='gerhana'?0xc77dff:area==='hutan'?0x8dffd0:area==='ruin'?0xffcf7a:0xfff0b0);
   motes.m.size=snow?.22:.3;
   motes.seed.forEach((s,i)=>{const wrap=(v,c)=>((v-c+24)%48+48)%48-24+c;
     const x=wrap(s[0]+Math.sin(t*.4+s[3])*1.5,cx),z=wrap(s[2]+Math.cos(t*.3+s[3])*1.5,cz);
@@ -331,7 +334,7 @@ function updateMotes(t,cx,cz,area){sky.position.copy(camera.position);sky.visibl
 /* ---------- suasana menurut wilayah dan kemajuan ---------- */
 const MOOD={desa:['#4b7fd8','#bcd8ef','#ffe0ae',1.25,0],hutan:['#1f5f78','#79bda3','#d6ffd0',.95,.25],ruin:['#6a7fd0','#d9a874','#ffc478',1.08,0],
   salju:['#2a4a9a','#88a6d8','#cfdcff',.72,.4],bawah:['#0d0a20','#241c44','#ffd9a8',.8,.8],gerhana:['#0e0826','#3f2462','#c06bff',.55,1],abu:['#24070f','#7a2a1c','#ffb080',1.15,.35],
-  kubur:['#05090c','#25363a','#8fd6c0',.62,.95],mistis:['#0a0618','#3a2a62','#b79cff',.58,1]};
+  kubur:['#05090c','#25363a','#8fd6c0',.62,.95],mistis:['#0a0618','#3a2a62','#b79cff',.58,1],badai:['#1a2742','#566f94','#cfe2ff',1.05,.4]};
 const mood={top:C('#4b7fd8'),mid:C('#bcd8ef'),sun:C('#ffe0ae'),int:1.2,night:0};
 function updateMood(area,progress,dt,force,extra=0){
   const m=MOOD[area],gloom=clamp((force!==undefined?force:clamp(1-progress,0,1))+extra,0,1),k=Math.min(1,dt*1.2);

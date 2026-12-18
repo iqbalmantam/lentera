@@ -8,9 +8,9 @@ const shafts=[];
 for(let i=0;i<9;i++){const g=new THREE.Group(),m=new THREE.MeshBasicMaterial({map:shaftTex,color:0xffe6b0,transparent:true,opacity:0,blending:THREE.AdditiveBlending,depthWrite:false,fog:false,side:THREE.DoubleSide});
   for(const r of[0,1.57]){const p=new THREE.Mesh(new THREE.PlaneGeometry(3.2,20),m);p.rotation.y=r;g.add(p)}
   g.quaternion.copy(SHAFT_Q);g.visible=false;scene.add(g);shafts.push({g,m,cell:null,h:0})}
-const GRADE={desa:[1,1,1,1],hutan:[.97,1.03,.96,1.08],ruin:[1.02,.98,.94,.95],salju:[.94,1,1.08,.9],pantai:[1.04,1,.96,1.1],bawah:[.95,.97,1.06,.9],abu:[1.12,.95,.86,1.12],kubur:[.9,1.04,1,.6],mistis:[.95,.88,1.16,.85]};
+const GRADE={desa:[1,1,1,1],hutan:[.97,1.03,.96,1.08],ruin:[1.02,.98,.94,.95],salju:[.94,1,1.08,.9],pantai:[1.04,1,.96,1.1],bawah:[.95,.97,1.06,.9],abu:[1.12,.95,.86,1.12],kubur:[.9,1.04,1,.6],badai:[.9,.98,1.12,.88],mistis:[.95,.88,1.16,.85]};
 const _tg=new V3(1,1,1);let satNow=1,lowT=0;const calm=matchMedia('(prefers-reduced-motion: reduce)').matches;
-const SHAFT_AREA={desa:.8,hutan:1,ruin:.6,salju:.5,pantai:.7,abu:0,bawah:0,kubur:.5,mistis:.45};
+const SHAFT_AREA={desa:.8,hutan:1,ruin:.6,salju:.5,pantai:.7,abu:0,bawah:0,kubur:.5,mistis:.45,badai:0};
 /* kunang-kunang malam hari di desa dan hutan */
 const FF_N=coarse?28:56,ffGeo=new THREE.BufferGeometry(),ffPos=new Float32Array(FF_N*3),ffSeed=Array.from({length:FF_N},()=>[rr(-16,16),rr(.4,2.6),rr(-16,16),rr(0,TAU),rr(.4,1.1)]);
 ffGeo.setAttribute('position',new THREE.BufferAttribute(ffPos,3));

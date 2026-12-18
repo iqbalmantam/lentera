@@ -1,7 +1,7 @@
 
 /* ================= BAB 3: KUBURAN TUA DAN AREA MISTIS ================= */
 const KUBUR_GATE={x:KUBUR_AT.x,z:KUBUR_AT.z},KUBUR_BACK={x:KX,z:47},MIST_GATE={x:KX+36,z:-6},MIST_BACK={x:MX,z:47};
-const inKubur=()=>H.x<-600&&H.x>-1000,inMistis=()=>H.x<=-1000,inB3=()=>H.x<-600;
+const inKubur=()=>H.x<-600&&H.x>-1000,inMistis=()=>H.x<=-1000&&H.x>-1400,inB3=()=>H.x<-600&&H.x>-1400;
 const FLK=[];/* cahaya yang berkedip: {m,base,g,gb,ph} */
 
 /* ---------- gear baru ---------- */
