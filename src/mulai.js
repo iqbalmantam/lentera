@@ -12,7 +12,7 @@ let coachEl=null,opening=false,coachStep=-1,coachPos=null;
 function coachDom(){
   if(coachEl)return coachEl;
   coachEl=document.createElement('div');coachEl.id='coach';coachEl.setAttribute('role','status');coachEl.setAttribute('aria-live','polite');coachEl.hidden=true;
-  coachEl.innerHTML='<div class="dots" aria-hidden="true"></div><p></p><button type="button">Lewati panduan</button>';
+  coachEl.innerHTML='<div class="dots" aria-hidden="true"></div><p></p><button type="button">Lewati</button>';
   coachEl.querySelector('button').onclick=()=>coachEnd(true);
   $('hud').append(coachEl);return coachEl;
 }
@@ -50,6 +50,7 @@ function coachTick(dt){
   if(opening&&cine<=0)openingDone();
   if(S.tut===undefined||S.tut>=99||coachStep<0||!playing)return;
   if(S.main>=1){coachEnd(true);return}
+  if(coachEl)coachEl.style.visibility=near?'hidden':'visible';
   if(coachStep===3&&coachEl){const p=coachEl.querySelector('p'),t=dist(H.x,H.z,coachPos.x,coachPos.z)<4.5?(touchUI?'Ketuk tombol Bicara untuk menyapa Nyai Sekar':'Tekan E untuk menyapa Nyai Sekar'):COACH[3].t();if(p.textContent!==t)p.textContent=t}
   if(coachStep===0&&dist(H.x,H.z,coachPos.x,coachPos.z)>5){coachReward(4,5,'+5 koin');coachShow(1)}
   else if(coachStep===1){
