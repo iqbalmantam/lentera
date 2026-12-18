@@ -128,7 +128,7 @@ function groundColor(x,z,h,bare){
   const n=6,size=240/n,seg=coarse?30:40;
   /* peta jalan & alun-alun + derau detail, dihitung sekali lalu dipakai per piksel */
   const tex=(N,fill)=>{const d=new Uint8Array(N*N*4);for(let j=0;j<N;j++)for(let i=0;i<N;i++)fill(d,(j*N+i)*4,i,j);const t=new THREE.DataTexture(d,N,N);t.magFilter=THREE.LinearFilter;t.minFilter=THREE.LinearMipmapLinearFilter;t.generateMipmaps=true;t.wrapS=t.wrapT=THREE.RepeatWrapping;t.needsUpdate=true;return t};
-  const splat=tex(256,(d,o,i,j)=>{const x=i/256*240-120,z=j/256*240-120;d[o]=clamp(1-pathDist(x,z)/6,0,1)*255;d[o+1]=clamp(1-(Math.hypot(x,z)-5)/6,0,1)*255;d[o+3]=255});
+  const splat=tex(512,(d,o,i,j)=>{const x=i/512*240-120,z=j/512*240-120;d[o]=clamp(1-pathDist(x,z)/6,0,1)*255;d[o+1]=clamp(1-(Math.hypot(x,z)-5)/6,0,1)*255;d[o+3]=255});
   const wrap=(i,j,c)=>{const s=256/c,x=i/s,y=j/s,a=Math.floor(x),b=Math.floor(y),fx=x-a,fy=y-b,h=(u,v)=>{const q=Math.sin((u%c)*127.1+(v%c)*311.7+c)*43758.5453;return q-Math.floor(q)},ux=fx*fx*(3-2*fx),uy=fy*fy*(3-2*fy);return lerp(lerp(h(a,b),h(a+1,b),ux),lerp(h(a,b+1),h(a+1,b+1),ux),uy)};
   const det=tex(256,(d,o,i,j)=>{d[o]=(wrap(i,j,8)*.6+wrap(i,j,32)*.4)*255;d[o+1]=wrap(i,j,64)*255;d[o+3]=255});
   const mat=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.95});
