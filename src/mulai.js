@@ -50,6 +50,7 @@ function coachTick(dt){
   if(opening&&cine<=0)openingDone();
   if(S.tut===undefined||S.tut>=99||coachStep<0||!playing)return;
   if(S.main>=1){coachEnd(true);return}
+  if(coachStep===3&&coachEl){const p=coachEl.querySelector('p'),t=dist(H.x,H.z,coachPos.x,coachPos.z)<4.5?(touchUI?'Ketuk tombol Bicara untuk menyapa Nyai Sekar':'Tekan E untuk menyapa Nyai Sekar'):COACH[3].t();if(p.textContent!==t)p.textContent=t}
   if(coachStep===0&&dist(H.x,H.z,coachPos.x,coachPos.z)>5){coachReward(4,5,'+5 koin');coachShow(1)}
   else if(coachStep===1){
     if(!enemies.some(e=>e.type==='boneka'&&!e.dead)){

@@ -29,7 +29,7 @@ button{font:700 15px var(--body);color:var(--ink);background:var(--panel);border
 button:focus-visible{outline:3px solid var(--teal);outline-offset:2px}
 button:disabled{opacity:.42;cursor:default}
 .choice:disabled{opacity:.74}
-#coach{position:absolute;left:50%;bottom:31%;transform:translateX(-50%);width:max-content;max-width:min(86vw,420px);z-index:3;display:flex;flex-direction:column;align-items:center;gap:8px;padding:12px 16px 8px;border:1px solid #ffd35a88;border-radius:14px;background:#101735ee;color:#eef1ff;text-align:center;box-shadow:0 8px 28px #0008}
+#coach{position:absolute;left:50%;bottom:max(31%,292px);transform:translateX(-50%);width:max-content;max-width:min(86vw,420px);z-index:3;display:flex;flex-direction:column;align-items:center;gap:8px;padding:12px 16px 8px;border:1px solid #ffd35a88;border-radius:14px;background:#101735ee;color:#eef1ff;text-align:center;box-shadow:0 8px 28px #0008}
 #coach p{margin:0;font:600 15px/1.35 var(--body,inherit)}
 #coach .dots{display:flex;gap:6px}#coach .dots i{width:22px;height:5px;border-radius:3px;background:#3a456f}#coach .dots i.ok{background:#ffd35a}#coach .dots i.now{background:#fff}
 #coach button{min-height:44px;padding:0 14px;background:none;border:0;color:#b9c3ee;font:500 14px inherit;text-decoration:underline;cursor:pointer}
@@ -2877,6 +2877,7 @@ function coachTick(dt){
   if(opening&&cine<=0)openingDone();
   if(S.tut===undefined||S.tut>=99||coachStep<0||!playing)return;
   if(S.main>=1){coachEnd(true);return}
+  if(coachStep===3&&coachEl){const p=coachEl.querySelector('p'),t=dist(H.x,H.z,coachPos.x,coachPos.z)<4.5?(touchUI?'Ketuk tombol Bicara untuk menyapa Nyai Sekar':'Tekan E untuk menyapa Nyai Sekar'):COACH[3].t();if(p.textContent!==t)p.textContent=t}
   if(coachStep===0&&dist(H.x,H.z,coachPos.x,coachPos.z)>5){coachReward(4,5,'+5 koin');coachShow(1)}
   else if(coachStep===1){
     if(!enemies.some(e=>e.type==='boneka'&&!e.dead)){
