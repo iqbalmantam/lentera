@@ -23,7 +23,10 @@ const AREA={
 };
 const PATHS=['hutan','ruin','salju','gerhana'].map(k=>[AREA.desa,AREA[k]]);
 function segDist(x,z,a,b){const dx=b.x-a.x,dz=b.z-a.z,t=clamp(((x-a.x)*dx+(z-a.z)*dz)/(dx*dx+dz*dz),0,1);return Math.hypot(x-a.x-dx*t,z-a.z-dz*t)}
-const pathDist=(x,z)=>Math.min(...PATHS.map(p=>segDist(x+Math.sin(z*.13)*2,z+Math.sin(x*.11)*2,p[0],p[1])));
+const PSEG=PATHS.map(([a,b])=>{const dx=b.x-a.x,dz=b.z-a.z;return[a.x,a.z,dx,dz,1/(dx*dx+dz*dz)]});
+function pathDist(x,z){const px=x+Math.sin(z*.13)*2,pz=z+Math.sin(x*.11)*2;let m=1e9;
+  for(let i=0;i<4;i++){const q=PSEG[i];let t=((px-q[0])*q[2]+(pz-q[1])*q[3])*q[4];t=t<0?0:t>1?1:t;const ex=px-q[0]-q[2]*t,ez=pz-q[1]-q[3]*t,d=ex*ex+ez*ez;if(d<m)m=d}
+  return Math.sqrt(m)}
 const POND={x:-15,z:19,r:7};
 /* Lembah Abu (bab 2): daratan sendiri jauh di barat */
 const AX=-400,ABU_AT={x:11,z:2.2};
@@ -110,21 +113,22 @@ function footprint(geo,sc,top=1.7){
   return x1<x0?null:{cx:(x0+x1)/2,cz:(z0+z1)/2,hw:(x1-x0)/2,hd:(z1-z0)/2,rad};
 }
 const uTime={value:0};
+const _cc={},CC=h=>_cc[h]||(_cc[h]=C(h));
 function groundColor(x,z,h,bare){
   const c=new THREE.Color(0,0,0);let tw=0;
   const wx=x+(noise(x*.09,z*.09)-.5)*16,wz=z+(noise(x*.09+40,z*.09)-.5)*16;
-  for(const k in AREA){const a=AREA[k],w=Math.pow(1/(Math.max(2,dist(wx,wz,a.x,a.z)-a.r*.45)),4);const g=C(a.ground);c.r+=g.r*w;c.g+=g.g*w;c.b+=g.b*w;tw+=w}
+  for(const k in AREA){const a=AREA[k],w=Math.pow(1/(Math.max(2,dist(wx,wz,a.x,a.z)-a.r*.45)),4);const g=CC(a.ground);c.r+=g.r*w;c.g+=g.g*w;c.b+=g.b*w;tw+=w}
   c.multiplyScalar(1/tw);
   const pd=pathDist(x,z);if(!bare&&pd<3.4)c.lerp(C(z<-40?'#b9c4da':z>40?'#6b5a80':'#d5b77e'),1-smooth(1.6,3.4,pd));
-  if(!bare&&Math.hypot(x,z)<8.5)c.lerp(C('#cdb591'),1-smooth(6.5,8.5,Math.hypot(x,z)));
-  if(h<-.2)c.lerp(C('#d9c38c'),smooth(-.2,-.9,h));
+  if(!bare&&Math.hypot(x,z)<8.5)c.lerp(CC('#cdb591'),1-smooth(6.5,8.5,Math.hypot(x,z)));
+  if(h<-.2)c.lerp(CC('#d9c38c'),smooth(-.2,-.9,h));
   c.multiplyScalar(.93+fbm(x*.3,z*.3)*.13);return c;
 }
 (function terrain(){
   const n=6,size=240/n,seg=coarse?30:40;
   /* peta jalan & alun-alun + derau detail, dihitung sekali lalu dipakai per piksel */
   const tex=(N,fill)=>{const d=new Uint8Array(N*N*4);for(let j=0;j<N;j++)for(let i=0;i<N;i++)fill(d,(j*N+i)*4,i,j);const t=new THREE.DataTexture(d,N,N);t.magFilter=THREE.LinearFilter;t.minFilter=THREE.LinearMipmapLinearFilter;t.generateMipmaps=true;t.wrapS=t.wrapT=THREE.RepeatWrapping;t.needsUpdate=true;return t};
-  const splat=tex(512,(d,o,i,j)=>{const x=i/512*240-120,z=j/512*240-120;d[o]=clamp(1-pathDist(x,z)/6,0,1)*255;d[o+1]=clamp(1-(Math.hypot(x,z)-5)/6,0,1)*255;d[o+3]=255});
+  const splat=tex(256,(d,o,i,j)=>{const x=i/256*240-120,z=j/256*240-120;d[o]=clamp(1-pathDist(x,z)/6,0,1)*255;d[o+1]=clamp(1-(Math.hypot(x,z)-5)/6,0,1)*255;d[o+3]=255});
   const wrap=(i,j,c)=>{const s=256/c,x=i/s,y=j/s,a=Math.floor(x),b=Math.floor(y),fx=x-a,fy=y-b,h=(u,v)=>{const q=Math.sin((u%c)*127.1+(v%c)*311.7+c)*43758.5453;return q-Math.floor(q)},ux=fx*fx*(3-2*fx),uy=fy*fy*(3-2*fy);return lerp(lerp(h(a,b),h(a+1,b),ux),lerp(h(a,b+1),h(a+1,b+1),ux),uy)};
   const det=tex(256,(d,o,i,j)=>{d[o]=(wrap(i,j,8)*.6+wrap(i,j,32)*.4)*255;d[o+1]=wrap(i,j,64)*255;d[o+3]=255});
   const mat=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.95});
