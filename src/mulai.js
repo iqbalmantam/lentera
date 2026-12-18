@@ -44,15 +44,21 @@ function openingDone(){
 }
 addEventListener('pointerdown',()=>{if(opening&&cine<4.8)openingDone()},true);
 addEventListener('keydown',e=>{if(opening&&cine<4.8&&e.code!=='Escape')openingDone()},true);
+let coachArrow=null;
 function coachTick(dt){
+  if(coachArrow&&coachStep!==1)coachArrow.visible=false;
   if(opening&&cine<=0)openingDone();
   if(S.tut===undefined||S.tut>=99||coachStep<0||!playing)return;
   if(S.main>=1){coachEnd(true);return}
   if(coachStep===0&&dist(H.x,H.z,coachPos.x,coachPos.z)>5){coachReward(4,5,'+5 koin');coachShow(1)}
   else if(coachStep===1){
     if(!enemies.some(e=>e.type==='boneka'&&!e.dead)){
-      for(const[dx,dz] of[[4,4],[-4,4],[4,-4],[-4,-4],[0,6],[6,0],[-6,0],[0,-6]]){const x=H.x+dx,z=H.z+dz;if(walkable(x,z)&&dist(x,z,0,0)>9){spawn('boneka',x,z,{tag:'latihan',aggro:0});break}}
+      const fx=-Math.sin(camYaw),fz=-Math.cos(camYaw);
+      for(const[f,sd] of[[5,0],[5,2.5],[5,-2.5],[4,0],[6,0],[3,3],[3,-3]]){const x=H.x+fx*f-fz*sd,z=H.z+fz*f+fx*sd;if(walkable(x,z)&&dist(x,z,0,0)>3){spawn('boneka',x,z,{tag:'latihan',aggro:0});break}}
     }
+    const d=enemies.find(e=>e.type==='boneka'&&!e.dead);
+    if(!coachArrow){coachArrow=new THREE.Mesh(new THREE.ConeGeometry(.35,.7,4),new THREE.MeshBasicMaterial({color:0xffd35a,depthTest:false,transparent:true,opacity:.95}));coachArrow.rotation.x=Math.PI;coachArrow.renderOrder=9;scene.add(coachArrow)}
+    coachArrow.visible=!!d;if(d)coachArrow.position.set(d.x,height(d.x,d.z)+2.6+Math.sin(T*5)*.2,d.z);
   }
   else if(coachStep===2&&(H.dash>0||H.cd.dodge>0)){coachReward(8,5,'Bagus! +8 XP');coachShow(3)}
 }

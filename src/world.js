@@ -151,12 +151,15 @@ function groundColor(x,z,h,bare){
 })();
 
 /* ---------- air ---------- */
+const uGlint={value:0};
 const water=(()=>{const g=new THREE.PlaneGeometry(420,420,64,64);g.rotateX(-Math.PI/2);
   const m=new THREE.MeshStandardMaterial({color:C('#2f8fbf').convertSRGBToLinear(),transparent:true,roughness:.22,metalness:.2});
   const N=256,data=new Uint8Array(N*N*4);for(let j=0;j<N;j++)for(let i=0;i<N;i++){const h=height(i/N*240-120,j/N*240-120),o=(j*N+i)*4;data[o]=clamp((h+5)/8*255,0,255);data[o+3]=255}
   const hmap=new THREE.DataTexture(data,N,N);hmap.magFilter=hmap.minFilter=THREE.LinearFilter;hmap.needsUpdate=true;
-  m.onBeforeCompile=s=>{s.uniforms.uTime=uTime;s.uniforms.uH={value:hmap};
-    s.fragmentShader='uniform sampler2D uH;uniform float uTime;varying vec2 vW;\n'+s.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
+  m.onBeforeCompile=s=>{s.uniforms.uTime=uTime;s.uniforms.uGlint=uGlint;s.uniforms.uH={value:hmap};
+    s.fragmentShader='uniform sampler2D uH;uniform float uTime,uGlint;varying vec2 vW;\n'+s.fragmentShader.replace('#include <emissivemap_fragment>',`#include <emissivemap_fragment>
+      {float n=sin(vW.x*3.1+uTime*1.7)*sin(vW.y*2.7-uTime*1.3)+sin(vW.x*7.3-uTime*2.9)*sin(vW.y*6.1+uTime*2.3);
+      totalEmissiveRadiance+=vec3(1.,.93,.75)*smoothstep(1.2,1.7,n)*uGlint*1.5;}`).replace('#include <color_fragment>',`#include <color_fragment>
       float gh=texture2D(uH,(vW+120.)/240.).r*8.-5.;float depth=clamp((-1.05-gh)/2.2,0.,1.);
       diffuseColor.rgb=mix(vec3(.09,.52,.5),diffuseColor.rgb*.55,depth);diffuseColor.a=mix(.62,.93,depth);
       float wave=sin(depth*38.-uTime*2.4+sin(vW.x*.7)+cos(vW.y*.6));float foam=smoothstep(.2,.02,depth)+smoothstep(.75,1.,wave)*smoothstep(.45,.08,depth)*.6;

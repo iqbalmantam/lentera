@@ -24,6 +24,8 @@ function atmosTick(dt){
   /* nyawa rendah: tepi layar memerah dan berdenyut pelan */
   const frac=H.hp>0?H.hp/stat.maxHp:1,base=clamp((.34-frac)/.24,0,1);lowT+=dt;
   finalPass.uniforms.low.value=base*(calm?.7:.55+.3*Math.sin(lowT*6));
+  /* kilau air */
+  uGlint.value=lerp(uGlint.value,(1-nightK*.65)*(1-wx.k)*(1-wx.f*.6)*(tier<2?1:.6),k);
   /* kunang-kunang */
   const ffK=tier<2&&!Dun&&(curArea==='desa'||curArea==='hutan')?nightK*(1-wx.k):0;fireflies.visible=ffK>.05;
   if(fireflies.visible){ffMat.opacity=ffK*(.6+.25*Math.sin(T*2.1));for(let i=0;i<FF_N;i++){const q=ffSeed[i],t=T*q[4]*.5+q[3];
