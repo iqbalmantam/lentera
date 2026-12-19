@@ -140,9 +140,12 @@ const trail=(()=>{const N=14,geo=new THREE.BufferGeometry(),pos=new Float32Array
       pos.set([p.a.x,p.a.y,p.a.z,p.b.x,p.b.y,p.b.z],i*6);col.set([tint.r*f*.08,tint.g*f*.08,tint.b*f*.08,f*hi[0],f*hi[1],f*hi[2]],i*6)}
     geo.attributes.position.needsUpdate=geo.attributes.color.needsUpdate=true;}}})();
 const lockRing=decal('#ffd35a');lockRing.visible=false;scene.add(lockRing);
-const sparks=[];const sparkGeo=BOX(.13,.13,.13),sparkMats={};
-function burst(x,y,z,color,n=14,power=5){const m=sparkMats[color]||(sparkMats[color]=new THREE.MeshBasicMaterial({color:C(color).multiplyScalar(1.6)}));
-  for(let i=0;i<n;i++){if(sparks.length>220)break;const s=new THREE.Mesh(sparkGeo,m);s.position.set(x,y,z);scene.add(s);sparks.push({s,v:new V3(rr(-1,1),rr(.2,1.4),rr(-1,1)).multiplyScalar(power*.8),t:rr(.35,.8)})}}
+/* percikan: satu InstancedMesh (satu draw call) dan objek partikel yang dipakai ulang, tampilan sama seperti sebelumnya */
+const SPARK_MAX=220,sparks=[],sparkPool=Array.from({length:SPARK_MAX},()=>({x:0,y:0,z:0,v:new V3(),t:0,rx:0,c:null})),sparkCols={};
+const sparkIM=new THREE.InstancedMesh(BOX(.13,.13,.13),new THREE.MeshBasicMaterial({color:0xffffff}),SPARK_MAX),_sm=new THREE.Matrix4(),_sp=new V3(),_ss=new V3(),_sq=new THREE.Quaternion(),_sx=new V3(1,0,0);
+sparkIM.instanceMatrix.setUsage(THREE.DynamicDrawUsage);sparkIM.setColorAt(0,new THREE.Color());sparkIM.instanceColor.setUsage(THREE.DynamicDrawUsage);sparkIM.frustumCulled=false;sparkIM.count=0;scene.add(sparkIM);
+function burst(x,y,z,color,n=14,power=5){const c=sparkCols[color]||(sparkCols[color]=C(color).multiplyScalar(1.6));
+  for(let i=0;i<n;i++){const s=sparkPool.pop();if(!s)break;s.x=x;s.y=y;s.z=z;s.v.set(rr(-1,1),rr(.2,1.4),rr(-1,1)).multiplyScalar(power*.8);s.t=rr(.35,.8);s.rx=0;s.c=c;sparks.push(s)}}
 const waves=[];
 function shockwave(x,z,color,r,dur=.4){const m=decal(color);m.position.set(x,height(x,z)+.2,z);scene.add(m);waves.push({m,r,t:0,dur})}
 const slashGeo=new THREE.RingGeometry(1.1,2.5,24,1,-1.15,2.3);slashGeo.rotateX(-Math.PI/2);slashGeo.rotateY(-Math.PI/2);
@@ -756,7 +759,11 @@ function updateFx(dt){
   for(let i=hazards.length-1;i>=0;i--){const h=hazards[i];h.t+=dt;h.a.scale.setScalar(h.r*Math.min(1,h.t/h.delay));
     if(h.t>=h.delay){if(h.t<90){burst(h.x,height(h.x,h.z)+.4,h.z,h.color,22,7);shockwave(h.x,h.z,h.color,h.r*1.15,.3);if(dist(H.x,H.z,h.x,h.z)<h.r&&h.dmg)hurt(h.dmg);shake=Math.max(shake,.25)}scene.remove(h.a,h.b);hazards.splice(i,1)}}
   for(let i=waves.length-1;i>=0;i--){const w=waves[i];w.t+=dt;const k=w.t/w.dur;w.m.scale.setScalar(.3+w.r*(1-Math.pow(1-Math.min(1,k),3)));w.m.material.opacity=1-k;if(k>=1){scene.remove(w.m);waves.splice(i,1)}}
-  for(let i=sparks.length-1;i>=0;i--){const s=sparks[i];s.t-=dt;s.v.y-=13*dt;s.s.position.addScaledVector(s.v,dt);s.s.scale.setScalar(Math.max(0,Math.min(1,s.t*2.5)));s.s.rotation.x+=dt*7;if(s.t<=0){scene.remove(s.s);sparks.splice(i,1)}}
+  if(sparks.length||sparkIM.count){
+    for(let i=sparks.length-1;i>=0;i--){const s=sparks[i];s.t-=dt;if(s.t<=0){sparkPool.push(s);sparks[i]=sparks[sparks.length-1];sparks.pop();continue}
+      s.v.y-=13*dt;s.x+=s.v.x*dt;s.y+=s.v.y*dt;s.z+=s.v.z*dt;s.rx+=dt*7}
+    for(let i=0;i<sparks.length;i++){const s=sparks[i],k=Math.max(0,Math.min(1,s.t*2.5));_sp.set(s.x,s.y,s.z);_sq.setFromAxisAngle(_sx,s.rx);_ss.set(k,k,k);_sm.compose(_sp,_sq,_ss);sparkIM.setMatrixAt(i,_sm);sparkIM.setColorAt(i,s.c)}
+    sparkIM.count=sparks.length;sparkIM.instanceMatrix.needsUpdate=true;sparkIM.instanceColor.needsUpdate=true}
   const w=$('game').clientWidth,hh=$('game').clientHeight;
   for(let i=floats.length-1;i>=0;i--){const f=floats[i];f.t+=dt;const v=f.p.clone();v.y+=f.t*1.6;v.project(camera);f.d.style.left=(v.x+1)/2*w+'px';f.d.style.top=(1-v.y)/2*hh+'px';f.d.style.opacity=v.z<1?1-Math.max(0,f.t-.6)*2.5:0;if(f.t>1){f.d.remove();floats.splice(i,1)}}
 }
