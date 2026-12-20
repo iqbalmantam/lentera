@@ -588,7 +588,7 @@ function house(name,x,z,ry,width){const y=height(x,z);place(name,x,z,{w:width,r:
   house('building_home_A_red',-11,-9,.7,5.2);house('building_home_B_blue',11,-11.5,-.7,5.6);house('building_tavern_green',15,6.5,-1.55,5.8);house('building_church_yellow',-16,-3,1.5,6);house('building_windmill_blue',10,15,-2.6,5);
   house('building_well_blue',-7,13,.4,2.6);house('building_market_yellow',-11,9,2.2,4.6);
   for(const[n,x,z,w] of[['barrel',12.6,7.6,.9],['barrel',13.3,6.8,.9],['crate_A_big',-8.6,-8,1.1],['crate_B_small',-8,-9.2,.8],['sack',9,-7,.9],['wheelbarrow',-13,6,1.4],['weaponrack',13.4,-5.2,1.8],['flag_red',5.2,-9.4,.6],['flag_red',-3.6,-9,.6]])place(n,x,z,{w,r:rnd()*TAU});
-  for(const [x,z] of[[-6,-5.5],[6,-5.5],[-6,6],[6,6],[-3,-17],[3,-17],[-19,-1],[19,5.4],[3,19],[-3,19],[-30,7.4],[30,-3.6],[0,-34],[0,36]])lampPost(x,z);
+  for(const [x,z] of[[-6,-5.5],[6,-5.5],[-6,6],[6,6],[-3,-17],[6,-17.5],[-19.2,-1.5],[19,5.4],[3.3,19],[-5.4,20.4],[-30,7.4],[30,-3.6],[2.5,-34],[-2.5,36.4]])lampPost(x,z);
   house('building_blacksmith_red',10.5,-6.6,-1.2,4.6);
   for(let i=0;i<44;i++){const a=i/44*TAU,x=Math.sin(a)*21.5,z=Math.cos(a)*21.5;if(pathDist(x,z)<4.5||dist(x,z,POND.x,POND.z)<POND.r+2)continue;place('fence_wood_straight',x,z,{w:3.1,r:a,cast:false})}
 })();
