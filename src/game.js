@@ -320,7 +320,7 @@ function strikeNow(){
 }
 function spin(){
   if(!playing||paused||cine>0||H.cd.spin>0||S.lvl<2)return;H.cd.spin=6*stat.cdr;H.atk={t:0,combo:1,done:true,spin:true};H.inv=Math.max(H.inv,.3);SFX.spin();SFX.boom();
-  const id=S.cls||'ksatria';const fr={ksatria:4.6,barbar:5.2,penyihir:5.8,pemanah:4.6}[id];drama(1,.25);FX.push=.6;vfxFrost(H.x,H.z,fr);later(.18,()=>{flash('#cfeaff',.45);launchAround(H.x,H.z,fr,9)});groundMark(H.x,H.z,fr*.9,'#bfe6ff');
+  const id=S.cls||'ksatria',sk=SKILL_FX[id]||SKILL_FX.ksatria;const fr={ksatria:4.6,barbar:5.2,penyihir:5.8,pemanah:4.6}[id];drama(1,.25);FX.push=.6;sk.spin(H.x,H.z,fr,H.face);later(.18,()=>{flash(sk.flashS,.45);launchAround(H.x,H.z,fr,9)});groundMark(H.x,H.z,fr*.9,sk.markS);
   if(id==='pemanah'){for(let n=0;n<14;n++)shoot(H.x,H.z,H.face+n/14*TAU,24,'#ffe9a8',stat.atk*1.7,true,.14,{arrow:true,pierce:true,life:.42});shockwave(H.x,H.z,'#ffe9a8',4,.35);return}
   const R0={ksatria:4.6,barbar:5.2,penyihir:5.8}[id],power={ksatria:2.1,barbar:2.4,penyihir:1.7}[id],col={ksatria:'#ffd35a',barbar:'#ff8a3c',penyihir:'#9fdcff'}[id];
   shockwave(H.x,H.z,col,R0+.4,.45);burst(H.x,height(H.x,H.z)+1,H.z,col,30,7);
@@ -330,14 +330,14 @@ const hasBolt=()=>S.main>=2;
 function bolt(){
   if(!playing||paused||cine>0||H.cd.bolt>0||!hasBolt())return;H.cd.bolt=3.5*stat.cdr;
   const e=nearestEnemy(18);if(e)H.face=Math.atan2(e.x-H.x,e.z-H.z);H.atk={t:0,combo:2,done:true,cast:true};SFX.bolt();SFX.boom();
-  const tx=e?e.x:H.x+Math.sin(H.face)*6,tz=e?e.z:H.z+Math.cos(H.face)*6;drama(1.1,.2);FX.push=.5;vfxFireStar(tx,tz);later(.15,()=>{flash('#ffb45a',.4);launchAround(tx,tz,3.5,8)});groundMark(tx,tz,2.8,'#2a0800');
-  const id=S.cls||'ksatria',fx=Math.sin(H.face),fz=Math.cos(H.face),more=S.main>=4;
+  const tx=e?e.x:H.x+Math.sin(H.face)*6,tz=e?e.z:H.z+Math.cos(H.face)*6;drama(1.1,.2);FX.push=.5;const id=S.cls||'ksatria',sk=SKILL_FX[id]||SKILL_FX.ksatria;later(.15,()=>{flash(sk.flash,.4);launchAround(tx,tz,3.5,8)});groundMark(tx,tz,2.8,sk.mark);
+  const fx=Math.sin(H.face),fz=Math.cos(H.face),more=S.main>=4;
   if(id==='barbar'){const done=new Set();H.atk={t:0,combo:2,done:true};shake=Math.max(shake,.45);
-    for(const[i,d] of[2,4.6,7.2].entries())later(i*.1,()=>{const x=H.x+fx*d,z=H.z+fz*d;shockwave(x,z,'#ff8a3c',2.7,.35);burst(x,height(x,z)+.4,z,'#c99a5b',16,6);
+    for(const[i,d] of[2,4.6,7.2].entries())later(i*.1,()=>{const x=H.x+fx*d,z=H.z+fz*d;shockwave(x,z,'#ff8a3c',2.7,.35);vfxRocks(x,z,2.7);burst(x,height(x,z)+.4,z,'#c99a5b',16,6);
       for(const f of enemies.slice())if(!f.dead&&!done.has(f)&&canHit(f)&&dist(x,z,f.x,f.z)<2.5+f.kind.r){done.add(f);damageEnemy(f,stat.atk*(more?2.4:1.9)*(1+.25*tal('bumi')));if(!f.kind.boss&&!f.dead){f.stagger=1;f.cool=1.6}}});return}
-  if(id==='pemanah'){for(let i=0,n=more?3:1;i<n;i++)shoot(H.x,H.z,H.face+(i-(n-1)/2)*.16,34,'#7dfff0',stat.atk*3,true,.24,{arrow:true,pierce:true});return}
-  if(id==='penyihir'){for(let i=0,n=more?5:3;i<n;i++)shoot(H.x,H.z,H.face+(i-(n-1)/2)*.24,19,'#c9a8ff',stat.atk*1.25,true,.26,{splash:true});return}
-  const n=more?3:1;for(let i=0;i<n;i++)shoot(H.x,H.z,H.face+(i-(n-1)/2)*.22,20,'#ffd35a',stat.atk*1.6,true,.26);
+  if(id==='pemanah'){vfxPierce(H.x,H.z,H.face);for(let i=0,n=more?3:1;i<n;i++)shoot(H.x,H.z,H.face+(i-(n-1)/2)*.16,34,'#7dfff0',stat.atk*3,true,.24,{arrow:true,pierce:true});return}
+  if(id==='penyihir'){vfxStarfall(tx,tz,more?5:3);for(let i=0,n=more?5:3;i<n;i++)shoot(H.x,H.z,H.face+(i-(n-1)/2)*.24,19,'#c9a8ff',stat.atk*1.25,true,.26,{splash:true});return}
+  vfxSinar(tx,tz);const n=more?3:1;for(let i=0;i<n;i++)shoot(H.x,H.z,H.face+(i-(n-1)/2)*.22,20,'#ffd35a',stat.atk*1.6,true,.26);
 }
 function dodge(){
   if(!playing||paused||cine>0||H.cd.dodge>0)return;H.cd.dodge=classOf().dodge*stat.cdr;H.dash=.22;fovKick=1;H.inv=Math.max(H.inv,.38);
