@@ -430,7 +430,7 @@ function updateStory(dt){
     if(!left){R.gap=(R.gap||0)+dt;if(R.gap>2){R.gap=0;if(R.wave>=3){R.wave=0;completeMain()}else{R.wave++;spawnWave()}}}
     if(R.lhp<=0){toast('Lentera padam! Bicara lagi dengan Nyai Sekar.',3500);R={};clearEnemies('quest')}
   }
-  if(m===5&&!enemies.some(e=>e.type==='raja')&&!S.done&&dist(H.x,H.z,0,66)<14){R.boss=true;talk('Raja Gerhana',['Tiga Bara kecil... dan kamu pikir itu cukup?','Akan kupadamkan semuanya, mulai dari lenteramu.'],[['Kita lihat saja',()=>bossSpawn('raja',0,72)]])}
+  if(m===5&&!enemies.some(e=>e.type==='raja')&&!S.done&&dist(H.x,H.z,0,66)<14){R.boss=true;talk('Raja Gerhana',['Tiga Bara kecil... dan kamu pikir itu cukup?','Tuanku menjanjikan malam yang tak berujung. Aku hanya pelayannya.','Akan kupadamkan semuanya, mulai dari lenteramu.'],[['Kita lihat saja',()=>bossSpawn('raja',0,72)]])}
 }
 function spawnWave(){
   const set=[null,[['lumut',5],['serigala',2]],[['serigala',4],['kumbang',3]],[['bayang',4],['hantu',2]]][R.wave];let i=0;const total=set.reduce((a,s)=>a+s[1],0);
@@ -438,7 +438,7 @@ function spawnWave(){
   toast('Gelombang '+R.wave+' datang!');SFX.boom();
 }
 function ending(){
-  modal('Fajar di Lembah Surya',[el('p','Raja Gerhana sirna. Lentera Agung menyala penuh dan pagi kembali ke lembah.'),el('p',`Kamu mencapai level ${S.lvl}. Peti ditemukan ${S.chests.length} dari ${CHESTS.length}. Misi sampingan selesai ${Object.values(S.side).filter(s=>s.state===2).length} dari ${Object.keys(SIDE).length}.`),el('p','Tetapi di langit timur, sebuah retakan merah belum menutup. Temui Nyai Sekar.'),
+  modal('Fajar di Lembah Surya',[el('p','Raja Gerhana sirna. Lentera Agung menyala penuh dan pagi kembali ke lembah.'),el('p',`Kamu mencapai level ${S.lvl}. Peti ditemukan ${S.chests.length} dari ${CHESTS.length}. Misi sampingan selesai ${Object.values(S.side).filter(s=>s.state===2).length} dari ${Object.keys(SIDE).length}.`),el('p','Di antara sisa Raja Gerhana, kamu memungut serpihan cap hitam berbentuk lentera padam. Di langit timur, sebuah retakan merah belum menutup. Temui Nyai Sekar.'),
     btn('Lanjut menjelajah',closeModal,'main')]);
 }
 
@@ -548,6 +548,7 @@ function gearMenu(){
 function bag(){
   const list=el('div',undefined,'list');
   const add=(n,d,tag)=>{const r=el('div',undefined,'item'),l=el('div');l.append(el('b',n),el('small',d));r.append(l);if(tag)r.append(el('small',tag));list.append(r)};
+  const sp=rajaTumbang();if(sp)add('Serpihan Cap Pemadam',sp+' dari 4 serpihan terkumpul. Cap itu milik Sang Pemadam, sosok berjubah yang mencuri Tiga Bara.','Cerita');
   const q=MAIN[S.main];if(q)add(q.t,typeof q.d==='function'?q.d():q.d,'Utama');else add('Cerita tamat','Lembah Surya sudah damai.','Utama');
   for(const id in SIDE){const s=S.side[id];if(s)add(SIDE[id].t,s.state===2?'Selesai':SIDE[id].d(s),'Sampingan')}
   add('Peti harta',`Ditemukan ${S.chests.length} dari ${CHESTS.length}`);

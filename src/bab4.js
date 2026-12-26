@@ -144,11 +144,11 @@ function b4Story(dt=.016){
       if(R.t>=60){R.won=true;clearEnemies('quest');toast('Mata badai berlalu. Langit terbuka.',3800);later(.9,completeMain)}}
   }
   if(m===23&&none('rajabadai')&&!R.met&&dist(H.x,H.z,BX,-30)<14){R.met=true;
-    talk('Raja Badai',['Semua awan tunduk padaku. Semua petir lahir dari tanganku.','Lentera kecilmu hanya akan jadi percikan terakhir.'],[['Kita lihat siapa yang padam',()=>bossSpawn('rajabadai',BX,-40)]])}
+    talk('Raja Badai',['Semua awan tunduk padaku. Semua petir lahir dari tanganku.','Sang Pemadam sudah menunggu di atas awan. Aku hanya gerbangnya.','Lentera kecilmu hanya akan jadi percikan terakhir.'],[['Kita lihat siapa yang padam',()=>bossSpawn('rajabadai',BX,-40)]])}
 }
 function badaiEnding(){
   S.done4=true;persist();
-  modal('Langit yang Terbuka',[el('p','Raja Badai pecah menjadi cahaya biru. Awan di atas dataran terbelah, dan untuk pertama kalinya sejak lama, bintang terlihat dari Menara Petir.'),
+  modal('Langit yang Terbuka',[el('p','Raja Badai pecah menjadi cahaya biru. Awan di atas dataran terbelah, dan untuk pertama kalinya sejak lama, bintang terlihat dari Menara Petir.'),el('p','Serpihan keempat menyatu. Cap lentera padam itu utuh dan menunjuk ke utara, ke Puncak Sunyi di balik badai, tempat Sang Pemadam menunggu. Itu kisah untuk lain waktu. Untuk sekarang, Lembah Surya aman dan Lentera Agung menyala.'),
     el('p',`Kamu mencapai level ${S.lvl}. Misi sampingan selesai ${Object.values(S.side).filter(s=>s.state===2).length} dari ${Object.keys(SIDE).length}. Peti ditemukan ${S.chests.length} dari ${CHESTS.length}.`),
     btn('Lanjut menjelajah',closeModal,'main')]);
 }
@@ -167,7 +167,7 @@ function b4Near(){
 }
 function b4Talk(n){
   if(n===sekar&&S.main===18){
-    talk(n.name,['Langit di barat gemuruh, padahal tidak ada awan. Aku merasakannya sampai ke tulang.','Di balik Area Mistis ada dataran yang tak pernah berhenti disambar petir. Aku bukakan gerbangnya.','Bawa ramuan sebanyak mungkin. Di sana, yang bersinar bukan lentera.'],[['Buka gerbangnya',completeMain]]);return true}
+    talk(n.name,['Langit di barat gemuruh, padahal tidak ada awan. Aku merasakannya sampai ke tulang.','Tiga serpihan cap itu berdenyut ke sana. Satu lagi, dan kita tahu di mana Sang Pemadam bersembunyi.','Di balik Area Mistis ada dataran yang tak pernah berhenti disambar petir. Aku bukakan gerbangnya.','Bawa ramuan sebanyak mungkin. Di sana, yang bersinar bukan lentera.'],[['Buka gerbangnya',completeMain]]);return true}
   if(n===sekar&&S.main>18&&S.main<24){talk(n.name,['Gerbang Badai ada di barat Area Mistis. Jangan berdiri dekat logam saat petir menyambar.']);return true}
   if(n===bayu){
     const g=S.side.golemburu,k=S.side.kristalbadai;

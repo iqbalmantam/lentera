@@ -219,11 +219,11 @@ function b3Story(dt=.016){
   if(m===14&&none('ksatriatulang')&&inKubur()&&!R.met&&dist(H.x,H.z,KX,-30)<14){R.met=true;
     talk('Ksatria Tulang',['Kami menjaga... mereka yang tertidur.','Pedang ini lebih tua dari desamu, Penjaga.'],[['Aku datang untuk menutup makam ini',()=>bossSpawn('ksatriatulang',KX,-39)]])}
   if(m===17&&inMistis()&&none('dewibayang')&&!R.met&&dist(H.x,H.z,MX,-32)<12){R.met=true;
-    talk('Dewi Bayang',['Setiap yang mati datang kepadaku, Penjaga. Mereka hanya ingin dikenang.','Jangan menghalangi ingatan mereka. Atau jadilah salah satunya.'],[['Biarkan mereka beristirahat',()=>bossSpawn('dewibayang',MX,-42)]])}
+    talk('Dewi Bayang',['Setiap yang mati datang kepadaku, Penjaga. Mereka hanya ingin dikenang.','Sang Pemadam berjanji tak ada yang akan dilupakan, asal lenteramu padam.','Jangan menghalangi ingatan mereka. Atau jadilah salah satunya.'],[['Biarkan mereka beristirahat',()=>bossSpawn('dewibayang',MX,-42)]])}
 }
 function mistisEnding(){
   S.done3=true;persist();
-  modal('Fajar di Atas Makam',[el('p','Dewi Bayang memudar menjadi serpihan cahaya. Kabut menipis, dan Kuburan Tua kembali sunyi. Kali ini sunyi yang damai.'),
+  modal('Fajar di Atas Makam',[el('p','Dewi Bayang memudar menjadi serpihan cahaya. Kabut menipis, dan Kuburan Tua kembali sunyi. Kali ini sunyi yang damai.'),el('p','Serpihan ketiga jatuh ke tanganmu. Cap itu hampir utuh dan berdenyut ke arah barat, ke dataran yang tak henti disambar petir.'),
     el('p',`Kamu mencapai level ${S.lvl}. Misi sampingan selesai ${Object.values(S.side).filter(s=>s.state===2).length} dari ${Object.keys(SIDE).length}. Peti ditemukan ${S.chests.length} dari ${CHESTS.length}.`),
     btn('Lanjut menjelajah',closeModal,'main')]);
 }
@@ -247,7 +247,7 @@ function b3Near(){
 }
 function b3Talk(n){
   if(n===sekar&&S.main>=11&&S.main<=11){
-    talk(n.name,['Kamu dengar itu? Tanah di barat desa berbisik sejak Ratu Abu jatuh.','Kuburan Tua terbangun. Orang-orang yang dulu menjaga Lentera tidak mau beristirahat.','Aku bukakan Gerbang Kubur. Hati-hati, di sana gelap dan sunyi. Jangan percaya apa pun yang bergerak tanpa suara.'],[['Buka gerbangnya',completeMain]]);return true}
+    talk(n.name,['Kamu dengar itu? Tanah di barat desa berbisik sejak Ratu Abu jatuh.','Dua serpihan cap itu bergetar ke arah barat. Sang Pemadam lewat sana lebih dulu.','Kuburan Tua terbangun. Orang-orang yang dulu menjaga Lentera tidak mau beristirahat.','Aku bukakan Gerbang Kubur. Hati-hati, di sana gelap dan sunyi. Jangan percaya apa pun yang bergerak tanpa suara.'],[['Buka gerbangnya',completeMain]]);return true}
   if(n===sekar&&S.main>11&&S.main<18){talk(n.name,[S.main<15?'Gerbang Kubur ada di barat desa. Bawa banyak ramuan.':'Kabut muncul dari balik kuburan. Gerbangnya di sisi timur makam.']);return true}
   if(n===ranu){
     const d=S.side.duka,m=S.side.mayatburu;

@@ -138,12 +138,12 @@ function abuStory(){
   }
   if(m===9&&R.boss&&none('panglima')&&dist(H.x,H.z,AX+30,-24)<12)bossSpawn('panglima',AX+30,-27);
   if(m===10&&none('ratuabu')&&!R.met&&dist(H.x,H.z,AX,-36)<9){R.met=true;
-    talk('Ratu Abu',['Kalian menyebutnya Raja Gerhana. Dia penjagaku... penjaraku.','Terima kasih sudah membunuhnya, Penjaga. Sekarang lenteramu akan jadi abu.'],[['Tidak selama aku berdiri',()=>bossSpawn('ratuabu',AX,-45)]])}
+    talk('Ratu Abu',['Kalian menyebutnya Raja Gerhana. Dia penjagaku... penjaraku.','Sang Pemadam memenjarakan kami satu per satu, lalu membisikkan dendam. Aku hanya ingin semuanya padam.','Terima kasih sudah membunuhnya, Penjaga. Sekarang lenteramu akan jadi abu.'],[['Tidak selama aku berdiri',()=>bossSpawn('ratuabu',AX,-45)]])}
 }
 FACE['Ratu Abu']=['mage',{tint:'#e88a70'}];
 function abuEnding(){
   S.done2=true;persist();
-  modal('Abu Menjadi Fajar',[el('p','Ratu Abu runtuh menjadi debu hangat. Retakan di langit menutup, dan bunga mulai tumbuh di Lembah Abu.'),
+  modal('Abu Menjadi Fajar',[el('p','Ratu Abu runtuh menjadi debu hangat. Retakan di langit menutup, dan bunga mulai tumbuh di Lembah Abu.'),el('p','Dari abunya kamu memungut serpihan cap kedua. Dua serpihan menyatu dan berdenyut ke barat, ke tempat orang-orang mati.'),
     el('p',`Kamu mencapai level ${S.lvl}. Misi sampingan selesai ${Object.values(S.side).filter(s=>s.state===2).length} dari ${Object.keys(SIDE).length}. Peti ditemukan ${S.chests.length} dari ${CHESTS.length}.`),
     btn('Lanjut menjelajah',closeModal,'main')]);
 }
@@ -161,7 +161,7 @@ function abuNear(){
 }
 function abuTalk(n){
   if(n===sekar){
-    if(S.main===6){talk(n.name,['Kamu lihat retakan itu? Raja Gerhana ternyata bukan sumbernya. Dia menahan sesuatu di bawah tanah.','Di balik retakan ada Lembah Abu. Aku bisa membuka gerbangnya, tapi hanya Penjaga yang sanggup masuk.','Carilah Wira. Dia penjaga terakhir lembah itu.'],[['Buka gerbangnya',completeMain]]);return true}
+    if(S.main===6){talk(n.name,['Kamu lihat retakan itu? Raja Gerhana ternyata bukan sumbernya. Dia menahan sesuatu di bawah tanah.','Serpihan cap itu... aku mengenalnya. Itu cap Sang Pemadam, sosok yang dulu memadamkan lentera-lentera tua. Dia mencuri Tiga Bara lewat tangan rajamu.','Di balik retakan ada Lembah Abu. Aku bisa membuka gerbangnya, tapi hanya Penjaga yang sanggup masuk.','Carilah Wira. Dia penjaga terakhir lembah itu.'],[['Buka gerbangnya',completeMain]]);return true}
     if(S.main>6){talk(n.name,[S.main>10?'Langit sudah utuh. Beristirahatlah, Penjaga.':'Gerbang Abu menyala di dekat desa. Siapkan ramuanmu sebelum masuk.']);return true}
   }
   if(n===wira){

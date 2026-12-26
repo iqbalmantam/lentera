@@ -36,7 +36,7 @@ function coachStart(){
   opening=true;cine=5.6;cineTarget={x:0,z:0,top:3.4};releaseInput();SFX.boom();
   const c=$('cine');c.querySelector('b').textContent='Lembah Surya';c.querySelector('span').textContent='Lentera Agung retak. Cahayanya padam satu per satu.';c.classList.add('on');$('hud').classList.add('cine');
   shockwave(0,0,'#ffd35a',9,1.2);
-  setTimeout(()=>{if(opening&&cine>0){c.querySelector('b').textContent='Tiga Bara dicuri';c.querySelector('span').textContent='Hanya seorang Penjaga yang bisa menyalakannya kembali.';SFX.level()}},2900);
+  setTimeout(()=>{if(opening&&cine>0){c.querySelector('b').textContent='Tiga Bara dicuri';c.querySelector('span').textContent='Sosok berjubah gelap membawanya pergi. Hanya seorang Penjaga yang bisa menyalakannya kembali.';SFX.level()}},2900);
 }
 function openingDone(){
   if(!opening)return;opening=false;if(cine>0){cine=0;$('cine').classList.remove('on');$('hud').classList.remove('cine');cineTarget=null}
