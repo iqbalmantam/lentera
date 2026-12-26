@@ -128,6 +128,11 @@ svg.i{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:2;stroke
 #uji .bar u{display:block;height:100%;background:#ffd35a;transform:scaleX(0);transform-origin:left;transition:transform 1.1s linear}
 #title #uji .link{min-height:44px;padding:0 10px;font-size:14px;background:transparent;border:0;box-shadow:none;text-decoration:underline;color:var(--mute)}
 #title button:disabled{opacity:.5;pointer-events:none}
+#bUjiBab{display:block;margin:2px auto 0;min-height:44px;padding:0 12px;font-size:13px;background:transparent;border:0;box-shadow:none;text-decoration:underline;color:var(--mute)}
+body.uji::after{content:'MODE UJI · tidak disimpan';position:fixed;left:50%;top:calc(env(safe-area-inset-top,0px) + 2px);transform:translateX(-50%);font:600 11px/1 system-ui,sans-serif;color:#1b1400;background:#ffd35a;padding:3px 9px;border-radius:0 0 8px 8px;z-index:30;pointer-events:none}
+.ujikls{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-bottom:6px}.ujikls button{min-height:44px;margin:0!important;padding:0 4px}.ujikls button.on{outline:2px solid #ffd35a;background:rgba(255,211,90,.18)}
+.ujirow{display:grid;grid-template-columns:1fr auto auto;gap:2px 8px;align-items:center;padding:8px 0;border-top:1px solid rgba(255,255,255,.12)}
+.ujirow b{grid-column:1/-1}.ujirow small{color:var(--mute)}.ujirow button{min-height:44px;margin:0!important}
 #title .credit{margin:14px auto 0;font-size:14px;color:var(--mute);opacity:.95}
 .credit b{font:400 17px var(--title);color:var(--amber)}
 #talk{display:grid;grid-template-columns:auto minmax(0,1fr);column-gap:14px}
@@ -1772,7 +1777,7 @@ const gearBy=test=>{for(const[slot,T] of[['wpn',WEAPONS],['shd',SHIELDS]])for(co
 const H={x:0,z:7,face:Math.PI,hp:100,atk:{t:1,combo:0},queued:false,cd:{spin:0,bolt:0,dodge:0},inv:0,dash:0,dx:0,dz:0,speed:0,combo:0,comboT:0,step:0};
 
 function persist(){
-  if(!playing)return;S.at=Date.now();
+  if(!playing||S.uji)return;S.at=Date.now();
   S.prog={main:S.main,n:R.n||0,boss:!!R.boss,found:!!R.found,home:!!R.home,br:brazierStep,lit:R.lit||0,cx:child?Math.round(child.x*10)/10:0,cz:child?Math.round(child.z*10)/10:0};saved=JSON.parse(JSON.stringify(S));
   try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}
   if(dbRef){const c=saved;dbChain=dbChain.then(()=>dbRef.set(c)).catch(()=>{})}
@@ -2619,7 +2624,7 @@ function begin(state){
   if(S.shd===undefined||!ownsGear(SHIELDS,S.shd))S.shd=Object.keys(SHIELDS).filter(id=>id&&ownsGear(SHIELDS,id)).sort((a,b)=>SHIELDS[b].guard-SHIELDS[a].guard)[0]||'';
   S.cls=CLASSES[S.cls]?S.cls:'ksatria';refreshHero();
   if(S.side.kurir&&S.side.kurir.state===1)delete S.side.kurir;
-  playing=true;titleMode=false;paused=false;H.x=0;H.z=8.5;H.hp=stat.maxHp;H.face=Math.PI;camYaw=0;pendingPerks=0;
+  document.body.classList.toggle('uji',!!S.uji);playing=true;titleMode=false;paused=false;H.x=0;H.z=8.5;H.hp=stat.maxHp;H.face=Math.PI;camYaw=0;pendingPerks=0;
   enemies.slice().forEach(despawn);CAMPS.forEach(c=>c.wait=0);race=null;timers.length=0;cine=0;hitStop=0;$('cine').classList.remove('on');$('hud').classList.remove('cine');
   setupStage();placeChests();placeSideItems();syncVillage();makePet(S.pet&&PETS[S.pet].own()?S.pet:'');
   $('title').hidden=true;$('hud').hidden=false;camPos.set(0,12,22);look.set(0,2,7);
@@ -2635,7 +2640,7 @@ new ResizeObserver(resize).observe($('game'));loadPrefs();resize();
 $('load').hidden=true;$('title').hidden=false;offerContinue();
 renderer.setAnimationLoop(frame);
 flushProps();
-window.__g={bangunUlang,gainXp,levelCap,rajaTumbang,get AC(){return AC},SFX,SONG,musicStep,stepSound,settings,setArea(a){curArea=a},setFight(f,b){inFight=f;bossNow=b},get volIdx(){return volIdx},get cur(){return curArea},get musicBus(){return musicBus},get sfxBus(){return sfxBus},scene,charge,ultimate,arenaStart,makeElite,get rainG(){return rainHi?+rainHi.gain.value.toFixed(4):-1},get AC(){return AC},get mood(){return mood},get sun(){return sun},setT(v){T=v},get wx(){return wx},get nightK(){return nightK},dunEnter,dunLeave,get Dun(){return Dun},GATE,PROJECTS,buildProject,choosePet,get pet(){return pet},petMenu,gateMenu,projectMenu,equip,gearMenu,get hero(){return hero},openChest,CHESTS,switchClass,pickClass,openMap,travel,portrait,tryMove,colliders,get maxHp(){return stat.maxHp},hazards,stick,potion,bossIntro(t,x,z){H.x=x;H.z=z+9;bossSpawn(t,x,z)},perf(){renderer.info.autoReset=false;renderer.info.reset();frame(last+33);const r=renderer.info.render;const o={calls:r.calls,tris:r.triangles};renderer.info.autoReset=true;return o},spawn,step(){frame(last+1000/30)},reach(){const R0=.45,N=220,ok=(x,z)=>{if(!walkable(x,z))return false;const p={x,z};for(const c of colliders)pushOut(p,R0,c);return Math.hypot(p.x-x,p.z-z)<.05};const seen=new Set(['110,119']),q=[[110,119]];while(q.length){const[i,j]=q.pop();for(const[a,b] of[[1,0],[-1,0],[0,1],[0,-1]]){const u=i+a,v=j+b,k=u+','+v;if(u<0||v<0||u>=N||v>=N||seen.has(k)||!ok(u-110,v-110))continue;seen.add(k);q.push([u,v])}}
+window.__g={bangunUlang,begin,fresh,gainXp,levelCap,rajaTumbang,get AC(){return AC},SFX,SONG,musicStep,stepSound,settings,setArea(a){curArea=a},setFight(f,b){inFight=f;bossNow=b},get volIdx(){return volIdx},get cur(){return curArea},get musicBus(){return musicBus},get sfxBus(){return sfxBus},scene,charge,ultimate,arenaStart,makeElite,get rainG(){return rainHi?+rainHi.gain.value.toFixed(4):-1},get AC(){return AC},get mood(){return mood},get sun(){return sun},setT(v){T=v},get wx(){return wx},get nightK(){return nightK},dunEnter,dunLeave,get Dun(){return Dun},GATE,PROJECTS,buildProject,choosePet,get pet(){return pet},petMenu,gateMenu,projectMenu,equip,gearMenu,get hero(){return hero},openChest,CHESTS,switchClass,pickClass,openMap,travel,portrait,tryMove,colliders,get maxHp(){return stat.maxHp},hazards,stick,potion,bossIntro(t,x,z){H.x=x;H.z=z+9;bossSpawn(t,x,z)},perf(){renderer.info.autoReset=false;renderer.info.reset();frame(last+33);const r=renderer.info.render;const o={calls:r.calls,tris:r.triangles};renderer.info.autoReset=true;return o},spawn,step(){frame(last+1000/30)},reach(){const R0=.45,N=220,ok=(x,z)=>{if(!walkable(x,z))return false;const p={x,z};for(const c of colliders)pushOut(p,R0,c);return Math.hypot(p.x-x,p.z-z)<.05};const seen=new Set(['110,119']),q=[[110,119]];while(q.length){const[i,j]=q.pop();for(const[a,b] of[[1,0],[-1,0],[0,1],[0,-1]]){const u=i+a,v=j+b,k=u+','+v;if(u<0||v<0||u>=N||v>=N||seen.has(k)||!ok(u-110,v-110))continue;seen.add(k);q.push([u,v])}}
 const near=(x,z,r)=>{for(let a=-r;a<=r;a++)for(let b=-r;b<=r;b++)if(Math.hypot(a,b)<=r&&seen.has((Math.round(x)+a+110)+','+(Math.round(z)+b+110)))return true;return false};
 const pts=[...CHESTS.map(c=>['peti',...c,2]),...MUSH.map(c=>['jamur',...c,1]),...ORE.map(c=>['bijih',...c,1]),...CP.map(c=>['cincin',...c,2]),...braziers.map(b=>['obor',b.x,b.z,2]),['patung',62,6,3],['akar',-72,8,3],['batu',62,-14,3],['ratu',0,-78,3],['raja',0,72,3],['dimas',-30,-74,3],['kemah',6,-48,4],...CAMPS.map(c=>[c.type,c.x,c.z,4])];
 return pts.filter(p=>!near(p[1],p[2],p[3])).map(p=>p.slice(0,3))},sim(sec){for(let i=0;i<sec*30;i++){const dt=1/30;T+=dt;curDt=dt;if(cine>0){cine-=dt;if(cine<=0){$('cine').classList.remove('on');$('hud').classList.remove('cine')}}if(playing&&!paused){updateHero(dt);updateEnemies(dt);updateFx(dt);updateItems(dt);updateStory(dt);updateTimers(dt);updatePet(dt);updateDungeon(dt);updateRace(dt);updateCamps(dt);findNear();if(pendingPerks>0&&H.hp>0)choosePerk()}}},pauseRender(v){renderer.setAnimationLoop(v?null:frame)},get paused(){return paused},get race(){return race},get pots(){return S.pots},get S(){return S},H,enemies,items,get boss(){return bossNow},get R(){return R},begin:()=>begin(fresh()),talkDone(){const b=$('talk').querySelector('.main');if(!$('talk').hidden&&b){b.click();return true}return false},
@@ -3565,6 +3570,38 @@ const tunggu=setInterval(()=>{
   const s=baca();
   if(quality==='auto'&&!(s&&s.sig===tandaPerangkat()&&Date.now()-s.at<HARI))uji();else tampil();
 },150);
+})();
+
+/* ================= UJI BAB: lompat langsung ke bab mana pun untuk menguji, tanpa menyentuh simpanan ================= */
+(()=>{
+const BAB=[
+  {nama:'Bab 1: Lembah Surya',sub:'Hutan, reruntuhan, salju',awal:1,raja:5,pos:[0,8.5],posRaja:[0,56]},
+  {nama:'Bab 2: Lembah Abu',sub:'Tungku dan benteng arang',awal:7,raja:10,go:()=>abuTravel('abu')},
+  {nama:'Bab 3: Kuburan dan Kabut',sub:'Makam tua dan area mistis',awal:12,raja:17,go:()=>b3Travel('kubur')},
+  {nama:'Bab 4: Dataran Badai',sub:'Petir dan menara',awal:19,raja:23,go:()=>b4Travel('badai')}];
+let kelas='ksatria';
+function mulai(k,keRaja){
+  const b=BAB[k],s=fresh();s.cls=kelas;s.uji=true;s.main=keRaja?b.raja:b.awal;
+  s.lvl=BATAS[k];s.done=k>=1;s.done2=k>=2;s.done3=k>=3;s.atkUp=k*2;s.armUp=k*2;s.pots=9;s.gold=600+k*1500;
+  closeModal();begin(s);
+  setTimeout(()=>{
+    if(b.go){if(k===2&&keRaja)b3Travel('mistis');else b.go();
+      if(keRaja){const q=[null,[AX,-30],[MX,-24],[BX,-20]][k];H.x=q[0];H.z=q[1];camPos.set(H.x,13,H.z+12);look.set(H.x,1,H.z)}}
+    else if(keRaja){H.x=b.posRaja[0];H.z=b.posRaja[1];camPos.set(H.x,13,H.z+12);look.set(H.x,1,H.z)}
+    toast('Mode uji: '+b.nama+(keRaja?' (menuju raja)':'')+'. Kemajuan tidak disimpan.',4200);
+  },150);
+}
+function menu(){
+  const baris=el('div',undefined,'ujikls');
+  const kb=Object.keys(CLASSES).map(id=>{const x=btn(CLASSES[id].name,()=>{kelas=id;kb.forEach((q,i)=>q.classList.toggle('on',Object.keys(CLASSES)[i]===id))},kelas===id?'on':'');return x});
+  baris.append(...kb);
+  const isi=[el('p','Lompat langsung ke bab mana pun untuk menguji. Level, senjata, dan ramuan disiapkan sesuai bab. Simpanan permainanmu tidak disentuh.'),baris];
+  BAB.forEach((b,k)=>{const r=el('div',undefined,'ujirow');r.append(el('b',b.nama),el('small',b.sub),btn('Mulai bab',()=>mulai(k,false),'main'),btn('Langsung ke raja',()=>mulai(k,true)));isi.push(r)});
+  isi.push(btn('Batal',closeModal));
+  modal('Uji bab',isi);
+}
+const t=document.createElement('button');t.type='button';t.id='bUjiBab';t.className='link';t.textContent='Uji bab (tanpa menyimpan)';t.onclick=menu;
+$('title').querySelector('.foot').append(t);
 })();
 
 }catch(e){console.error(e);fail()}
