@@ -565,6 +565,12 @@ function talentsView(){
   modal('Bakat '+classOf().name,[el('p','Satu bakat baru ditawarkan setiap naik level. Tiap bakat bisa dipilih sampai tiga kali.'),Object.assign(el('div',undefined,'list'),{}),btn('Kembali',settings,'main kembali')]);
   $('modal').querySelector('.list').append(...rows);
 }
+function keysView(){
+  const c=classOf(),R=(k,d)=>{const r=el('div',undefined,'keyrow'),a=el('div');k.forEach(x=>a.append(el('kbd',x)));r.append(a,el('span',d));return r};
+  modal('Kontrol keyboard dan mouse',[Object.assign(el('div',undefined,'list'),{}),btn('Kembali',settings,'main kembali')]);
+  $('modal').querySelector('.list').append(R(['W','A','S','D'],'Berjalan (tombol panah juga bisa)'),R(['J'],'Serang. Klik kiri mouse sama, tahan untuk terus menyerang'),R(['K'],c.s1+' (jurus 1, terbuka di level 2)'),R(['L'],c.s2+' (jurus 2)'),
+    R(['Klik kanan'],'Jurus 1, atau jurus 2 bila jurus 1 belum siap'),R(['Spasi'],'Berguling'),R(['E'],'Bicara atau berinteraksi'),R(['Q'],'Minum ramuan'),R(['I'],'Tas dan misi'),R(['R'],'Amukan Lentera (saat bar amarah penuh)'),R(['M'],'Peta'),R(['Esc'],'Pengaturan'),R(['Geser mouse','Roda'],'Putar kamera, dekatkan atau jauhkan'));
+}
 function settings(){
   modal('Pengaturan',[el('p','Permainan tersimpan otomatis.'),Object.assign(el('div',undefined,'list'),{}),el('p',''),btn('Kembali bermain',closeModal,'main')]);
   const l=$('modal').querySelector('.list');
@@ -575,7 +581,7 @@ function settings(){
     btn('Jarak pandang: '+camCfg().n,()=>{camMode=camMode==='luas'?'sedang':camMode==='sedang'?'dekat':'luas';camDist=1;savePrefs();settings()}),
     btn('Penghitung FPS: '+(showFps?'tampil':'sembunyi'),()=>{showFps=!showFps;savePrefs();settings()}),
     btn('Kesulitan: '+diff().name,()=>{const k=Object.keys(DIFF);S.diff=k[(k.indexOf(S.diff||'normal')+1)%3];for(const e of enemies){const r=e.hp/e.max;e.max=e.kind.hp*diff().hp;e.hp=e.max*r}persist();settings()}),
-    btn('Bakat pahlawan',talentsView),btn('Penampilan',appearanceView),btn('Lencana',badgesView),btn('Arena bos',arenaView),
+    btn('Bakat pahlawan',talentsView),btn('Kontrol keyboard',keysView),btn('Penampilan',appearanceView),btn('Lencana',badgesView),btn('Arena bos',arenaView),
     ...(canInstall()?[btn('Pasang di layar utama',installApp)]:[]),
     btn('Kembali ke desa',()=>{closeModal();dunClear();if(race)race=null;H.x=0;H.z=7;toast('Kembali ke Desa Lentera')}));
 }

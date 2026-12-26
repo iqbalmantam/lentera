@@ -208,6 +208,16 @@ canvas.world{display:block;width:100%;max-height:44vh;object-fit:contain;border-
 #quest{width:min(260px,36vw)}
 #toast{top:26%}
 }
+
+.kb{display:none}.hint-kb{display:none!important}
+@media (hover:hover) and (pointer:fine){
+ .kb{display:block;position:absolute;right:-2px;top:-4px;min-width:18px;padding:0 5px;border-radius:6px;background:rgba(6,9,24,.82);border:1px solid rgba(255,211,90,.55);color:#ffe9a8;font:700 11px/17px system-ui,sans-serif;text-align:center;pointer-events:none;z-index:2}
+ #bBag,#bSet{position:relative}
+ .hint-touch{display:none!important}.hint-kb{display:block!important}
+}
+.keyrow{display:grid;grid-template-columns:minmax(120px,38%) 1fr;gap:4px 12px;align-items:center;padding:7px 0;border-top:1px solid rgba(255,255,255,.1)}
+.keyrow kbd{display:inline-block;margin:0 4px 0 0;padding:2px 8px;border-radius:6px;background:#0b1030;border:1px solid rgba(255,211,90,.5);color:#ffe9a8;font:700 13px/20px system-ui,sans-serif}
+.keyrow span{font-size:14px;color:#e8ecff}
 </style>
 <div id="game">
   <canvas id="c" aria-label="Dunia 3D Lembah Surya"></canvas>
@@ -218,19 +228,19 @@ canvas.world{display:block;width:100%;max-height:44vh;object-fit:contain;border-
     <div id="combo" hidden></div>
     <div id="quest"></div>
     <div id="corner"><canvas id="map" width="224" height="224" aria-label="Peta"></canvas>
-      <div class="row"><button class="ico" id="bBag" aria-label="Tas dan misi"><svg class="i" viewBox="0 0 24 24"><path d="M6 8h12l1 12H5zM9 8a3 3 0 0 1 6 0"/></svg></button>
-      <button class="ico" id="bSet" aria-label="Pengaturan"><svg class="i" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button></div></div>
+      <div class="row"><button class="ico" id="bBag" aria-label="Tas dan misi"><svg class="i" viewBox="0 0 24 24"><path d="M6 8h12l1 12H5zM9 8a3 3 0 0 1 6 0"/></svg><b class="kb" aria-hidden="true">I</b></button>
+      <button class="ico" id="bSet" aria-label="Pengaturan"><svg class="i" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg><b class="kb" aria-hidden="true">Esc</b></button></div></div>
     <div id="bossbar" hidden><h4></h4><div class="bar"><i></i></div></div>
     <div id="arrow" hidden><svg viewBox="0 0 24 24"><path d="M12 2l8 18-8-5-8 5z" fill="#ffbf47" stroke="#2a1800"/></svg><em></em></div>
     <div id="timer" hidden></div>
     <div id="stick" aria-hidden="true"><div id="knob"></div></div>
     <div id="pad">
-      <button id="bAtk" aria-label="Serang"><svg class="i" viewBox="0 0 24 24"><path d="M14 4h6v6L9 21l-6-6zM6 12l6 6M3 21l3-3"/></svg></button>
-      <button id="bDodge" aria-label="Berguling"><svg class="i" viewBox="0 0 24 24"><path d="M5 6l6 6-6 6M13 6l6 6-6 6"/></svg><i class="cd"></i></button>
-      <button id="bSpin" aria-label="Kubah Es"><svg class="i" viewBox="0 0 24 24"><path d="M12 2v20M3.3 7l17.4 10M20.7 7L3.3 17M9 4l3 2 3-2M9 20l3-2 3 2"/></svg><i class="cd"></i></button>
-      <button id="bBolt" aria-label="Bintang Api"><svg class="i" viewBox="0 0 24 24"><path d="M12 3c1 4 6 6 6 11a6 6 0 0 1-12 0c0-3 2-4 2-7 2 1 3 2 3 4 1-2 2-4 1-8z"/></svg><i class="cd"></i></button>
-      <button id="bUlt" aria-label="Amukan Lentera" disabled><svg class="i" viewBox="0 0 24 24"><path d="M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8M12 1v4M12 19v4M1 12h4M19 12h4M4 4l3 3M17 17l3 3M20 4l-3 3M7 17l-3 3"/></svg></button>
-      <button id="bPot" aria-label="Minum ramuan"><svg class="i" viewBox="0 0 24 24"><path d="M9 3h6M10 3v5l-5 9a3 3 0 0 0 3 4h8a3 3 0 0 0 3-4l-5-9V3M7 15h10"/></svg><small></small></button>
+      <button id="bAtk" aria-label="Serang"><svg class="i" viewBox="0 0 24 24"><path d="M14 4h6v6L9 21l-6-6zM6 12l6 6M3 21l3-3"/></svg><b class="kb" aria-hidden="true">J</b></button>
+      <button id="bDodge" aria-label="Berguling"><svg class="i" viewBox="0 0 24 24"><path d="M5 6l6 6-6 6M13 6l6 6-6 6"/></svg><i class="cd"></i><b class="kb" aria-hidden="true">Spasi</b></button>
+      <button id="bSpin" aria-label="Kubah Es"><svg class="i" viewBox="0 0 24 24"><path d="M12 2v20M3.3 7l17.4 10M20.7 7L3.3 17M9 4l3 2 3-2M9 20l3-2 3 2"/></svg><i class="cd"></i><b class="kb" aria-hidden="true">K</b></button>
+      <button id="bBolt" aria-label="Bintang Api"><svg class="i" viewBox="0 0 24 24"><path d="M12 3c1 4 6 6 6 11a6 6 0 0 1-12 0c0-3 2-4 2-7 2 1 3 2 3 4 1-2 2-4 1-8z"/></svg><i class="cd"></i><b class="kb" aria-hidden="true">L</b></button>
+      <button id="bUlt" aria-label="Amukan Lentera" disabled><svg class="i" viewBox="0 0 24 24"><path d="M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8M12 1v4M12 19v4M1 12h4M19 12h4M4 4l3 3M17 17l3 3M20 4l-3 3M7 17l-3 3"/></svg><b class="kb" aria-hidden="true">R</b></button>
+      <button id="bPot" aria-label="Minum ramuan"><svg class="i" viewBox="0 0 24 24"><path d="M9 3h6M10 3v5l-5 9a3 3 0 0 0 3 4h8a3 3 0 0 0 3-4l-5-9V3M7 15h10"/></svg><small></small><b class="kb" aria-hidden="true">Q</b></button>
     </div>
     <button id="act" class="main" hidden></button>
     <div id="toast" role="status"></div>
@@ -241,7 +251,7 @@ canvas.world{display:block;width:100%;max-height:44vh;object-fit:contain;border-
   <div id="title" hidden>
     <div class="head"><h1>Penjaga Lentera</h1><p>Lentera Agung pecah dan malam menelan Lembah Surya. Rebut kembali tiga Bara sebelum Raja Gerhana bangkit.</p></div>
     <div class="foot"><p id="chapter" hidden></p><div class="row"><button class="main" id="bNew">Mulai petualangan</button><button id="bCont" hidden>Lanjutkan</button></div>
-    <small>HP: stik kiri untuk berjalan, tombol kanan untuk bertarung. Laptop: WASD berjalan, klik kiri serang, klik kanan jurus, Spasi berguling, E bicara.</small>
+    <small class="hint-touch">Stik kiri untuk berjalan, tombol kanan untuk bertarung.</small><small class="hint-kb">WASD berjalan, J atau klik kiri serang, K dan L jurus, Spasi berguling, E bicara, Q ramuan, R amukan, M peta. Daftar lengkap ada di Pengaturan.</small>
     <p class="credit">Developed by <b>iqbalmantam</b></p></div>
   </div>
   <div id="banner" role="status" hidden><span></span><b></b><small></small></div>
