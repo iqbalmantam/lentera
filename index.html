@@ -475,7 +475,12 @@ function groundColor(x,z,h,bare){
       float joint=smoothstep(.40,.48,max(f.x,f.y));float id=fract(sin(dot(floor(q),vec2(12.9,78.2)))*437.5);
       diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.42,.34,.24)*(.8+id*.35)*(1.-joint*.4),plaza);
       diffuseColor.rgb*=.86+n1*.22+n2*.06;
-      float cs=texture2D(uDet,vG/110.+vec2(uTime*.0035,uTime*.0016)).r*.65+texture2D(uDet,vG/47.-vec2(uTime*.002,0.)).r*.35;diffuseColor.rgb*=1.-smoothstep(.5,.7,cs)*.3;}`)};
+      float cs=texture2D(uDet,vG/110.+vec2(uTime*.0035,uTime*.0016)).r*.65+texture2D(uDet,vG/47.-vec2(uTime*.002,0.)).r*.35;diffuseColor.rgb*=1.-smoothstep(.5,.7,cs)*.3;
+      {float nb=(1.-path)*(1.-plaza),dk=1.-smoothstep(.5,.78,dot(diffuseColor.rgb,vec3(.333)));
+      float pat=texture2D(uDet,vG/37.+.31).g,sa=texture2D(uDet,vG*1.9).g,sb=texture2D(uDet,vG*3.7+.5).r;
+      diffuseColor.rgb*=mix(vec3(1.),mix(vec3(1.1,1.03,.8),vec3(.9,1.07,.9),smoothstep(.3,.7,pat)),nb*dk*.6);
+      diffuseColor.rgb*=1.+(smoothstep(.8,.92,sa)*.5-smoothstep(.12,.0,sb)*.5)*.14*nb;
+      float peb=smoothstep(.84,.9,texture2D(uDet,vG*2.6+.17).g);diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*.72+vec3(.05,.045,.04),peb*path*.55);}}`)};
   for(let cx=0;cx<n;cx++)for(let cz=0;cz<n;cz++){
     const g=new THREE.PlaneGeometry(size,size,seg,seg);g.rotateX(-Math.PI/2);g.translate(-120+(cx+.5)*size,0,-120+(cz+.5)*size);
     const a=g.attributes.position,col=new Float32Array(a.count*3),nor=g.attributes.normal,nv=new V3();let top=-9;
@@ -532,7 +537,15 @@ const MODEL={
   palm:()=>merge([P(CYL(.16,.26,2.8,6),'#8d6b45',0,1.4,0,{rz:.09}),...[0,1,2,3,4,5].map(i=>P(BOX(1.7,.07,.42),'#6f9c45',-.13+Math.cos(i*1.05)*.75,2.75,Math.sin(i*1.05)*.75,{ry:-i*1.05,rz:-.3}))]),
   dead:()=>merge([P(CYL(.14,.34,2.4,6),'#3a2b48',0,1.2,0),P(CYL(.05,.12,1.3,5),'#3a2b48',.45,2,0,{rz:-.9}),P(CYL(.05,.11,1.1,5),'#3a2b48',-.4,2.4,.1,{rz:.8}),P(CYL(.03,.08,.9,5),'#3a2b48',.1,2.8,.2,{rx:.6})]),
   rock:()=>merge([P(ICO(.8),'#8d93a6',0,.35,0,{j:.6,s:[1.2,.8,1]}),P(ICO(.45),'#a1a7b8',.75,.2,.3,{j:.6})]),
-  flower:()=>merge([P(CYL(.02,.02,.3,4),'#3f8a47',0,.15,0),P(ICO(.09),'#ffffff',0,.33,0)])
+  flower:()=>merge([P(CYL(.02,.02,.3,4),'#3f8a47',0,.15,0),P(ICO(.09),'#ffffff',0,.33,0)]),
+  bush:()=>merge([P(ICO(.55),'#3f8a47',0,.36,0,{j:.3,s:[1.25,.8,1]}),P(ICO(.4),'#58a84f',.55,.28,.1,{j:.3}),P(ICO(.36),'#357a40',-.5,.25,-.12,{j:.3}),P(ICO(.07),'#d9453a',.15,.62,.38),P(ICO(.07),'#d9453a',-.3,.5,.4),P(ICO(.07),'#e8584a',.55,.5,.3)]),
+  fern:()=>merge([0,1,2,3,4,5,6].map(i=>P(CONE(.1,.95,4),i%2?'#3f9a55':'#2f8449',Math.cos(i*.9)*.22,.4,Math.sin(i*.9)*.22,{rz:Math.cos(i*.9)*-1.0,rx:Math.sin(i*.9)*1.0,s:[1,1,.35]}))),
+  shroom:()=>merge([P(CYL(.05,.07,.26,6),'#efe3cf',0,.13,0),P(ICO(.19),'#d8453a',0,.3,0,{s:[1,.55,1]}),P(ICO(.04),'#fff4e0',.08,.38,.06),P(CYL(.035,.05,.16,5),'#efe3cf',.3,.08,.1),P(ICO(.12),'#e8654a',.3,.19,.1,{s:[1,.55,1]})]),
+  stump:()=>merge([P(CYL(.36,.46,.55,8),'#6d4a35',0,.27,0,{j:.12}),P(CYL(.32,.32,.04,8),'#cfa877',0,.56,0),P(ICO(.2),'#4f9e4c',.22,.52,.12,{s:[1.2,.4,1]})]),
+  log:()=>merge([P(CYL(.24,.26,2.2,7),'#6d4a35',0,.24,0,{rz:Math.PI/2,j:.08}),P(CYL(.2,.2,.04,7),'#cfa877',1.11,.24,0,{rz:Math.PI/2}),P(ICO(.3),'#4f9e4c',-.2,.46,0,{s:[2.2,.35,.8]}),P(ICO(.16),'#d8453a',.4,.48,.1,{s:[1,.6,1]})]),
+  mound:()=>merge([P(ICO(.75),'#f2f8ff',0,.14,0,{j:.2,s:[1.3,.55,1]}),P(ICO(.45),'#e4effc',.8,.08,.2,{j:.25,s:[1.1,.55,1]}),P(ICO(.2),'#8d93a6',-.5,.2,.3,{j:.4})]),
+  tuft:()=>merge([0,1,2,3,4,5].map(i=>P(CONE(.05,.7,3),i%2?'#b59a4a':'#9c8240',Math.cos(i*1.05)*.1,.3,Math.sin(i*1.05)*.1,{rz:Math.cos(i*1.05)*-.5,rx:Math.sin(i*1.05)*.5}))),
+  glowshroom:()=>merge([P(CYL(.06,.08,.5,6),'#d9c6ff',0,.25,0),P(ICO(.3),'#b36bff',0,.55,0,{s:[1,.6,1]}),P(CYL(.04,.05,.3,5),'#d9c6ff',.4,.15,.15),P(ICO(.17),'#8a5cff',.4,.33,.15,{s:[1,.6,1]})])
 };
 
 /* InstancedMesh per petak 36 m: petak di luar layar tidak digambar sama sekali */
@@ -575,6 +588,15 @@ const free=(x,z,pad)=>walkable(x,z)&&pathDist(x,z)>pad&&Math.hypot(x,z)>22&&KEEP
     instanced(geo,lists[k],true,mat)}
   const fl=[];for(let i=0;i<1100;i++){const x=rr(-45,30),z=rr(-30,40);if(height(x,z)<-.3||pathDist(x,z)<2.4||Math.hypot(x,z)<9)continue;fl.push({x,z,r:0,s:rr(.7,1.3),c:['#ffffff','#ffd357','#ff8fb3','#9ec5ff'][i%4]})}
   instanced(MODEL.flower(),fl,false,new THREE.MeshStandardMaterial({vertexColors:true,emissive:C('#222222')}));
+  /* semak bawah: isi lantai tiap wilayah dengan tumbuhan, jamur, tunggul dan batang tumbang */
+  const under=(area,type,n,pad,sMin=.8,sMax=1.3)=>{const a=AREA[area],out=[];
+    for(let t=0;t<n*10&&out.length<n;t++){const x=a.x+rr(-1.2,1.2)*a.r,z=a.z+rr(-1.2,1.2)*a.r;
+      if(areaAt(x,z)!==area||!walkable(x,z)||height(x,z)<-.3||pathDist(x,z)<pad||Math.hypot(x,z)<16||KEEP.some(k=>dist(x,z,k[0],k[1])<k[2]*.8))continue;
+      out.push({x,z,r:rnd()*TAU,s:rr(sMin,sMax)})}
+    if(out.length){const ms=instanced(MODEL[type](),out,type==='log'||type==='stump',type==='glowshroom'?new THREE.MeshStandardMaterial({vertexColors:true,emissive:C('#6a2aa0'),emissiveIntensity:1.1,flatShading:true}):foliageMat);if(type!=='log'&&type!=='stump')grassSets.push(...ms)}};
+  under('hutan','bush',150,2.6);under('hutan','fern',190,2.2,.8,1.5);under('hutan','shroom',80,2.2,.8,1.5);under('hutan','stump',16,3,.9,1.3);under('hutan','log',12,3.2,.9,1.2);
+  under('desa','bush',34,3.2,.7,1.1);under('desa','fern',24,3,.7,1);
+  under('salju','mound',46,3,.7,1.5);under('ruin','tuft',90,2.6,.8,1.6);under('ruin','bush',14,3,.6,1);under('gerhana','glowshroom',44,3,.8,1.6);
 })();
 
 /* ---------- bangunan ---------- */
