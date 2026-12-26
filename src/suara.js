@@ -1,6 +1,6 @@
 /* ---------- suara (disintesis): musik berlapis per wilayah, efek suara per kelas, suasana alam ----------
    rantai keluaran: bus musik/efek -> volume pemain -> kompresor -> penguat -> pembatas puncak */
-let AC=null,master=null,musicBus=null,sfxBus=null,bus=null,verb=null,soundOn=true,windGain=null,noiseBuf=null,rainHi=null,rainMid=null,ends=[],lastThunder=0,musicT=0;
+let AC=null,master=null,musicBus=null,sfxBus=null,bus=null,verb=null,soundOn=true,windGain=null,noiseBuf=null,rainHi=null,rainMid=null,ends=[],lastThunder=0,musicT=0,tickId=0,anal=null,sepi=0,bangun=0,pasang=false;
 const VOLS=[.5,.75,1,1.3,1.7];let volIdx=2;
 const SONG={desa:{root:220,chords:[[0,4,7],[-3,0,4],[5,9,12],[7,11,14]]},hutan:{root:196,chords:[[0,3,7],[-2,2,5],[3,7,10],[0,3,7]]},
   ruin:{root:207.65,chords:[[0,4,7],[1,5,8],[0,4,7],[-2,1,5]]},salju:{root:246.94,chords:[[0,3,7],[-4,0,3],[3,7,10],[-2,2,5]]},gerhana:{root:146.83,chords:[[0,3,6],[1,4,8],[-1,3,6],[0,3,7]]},
@@ -19,7 +19,7 @@ const clsNow=()=>(typeof S!=='undefined'&&S&&S.cls)||'ksatria';
 function audioStart(){
   if(AC){AC.resume&&AC.resume();return}
   try{try{AC=new (window.AudioContext||window.webkitAudioContext)({latencyHint:'balanced'})}catch(e){AC=new (window.AudioContext||window.webkitAudioContext)()}
-    const lim=AC.createDynamicsCompressor();lim.threshold.value=-2;lim.knee.value=0;lim.ratio.value=20;lim.attack.value=.001;lim.release.value=.08;lim.connect(AC.destination);
+    const lim=AC.createDynamicsCompressor();lim.threshold.value=-2;lim.knee.value=0;lim.ratio.value=20;lim.attack.value=.001;lim.release.value=.08;lim.connect(AC.destination);anal=AC.createAnalyser();anal.fftSize=512;lim.connect(anal);
     const up=AC.createGain();up.gain.value=1.3;up.connect(lim);
     const comp=AC.createDynamicsCompressor();comp.threshold.value=-22;comp.knee.value=10;comp.ratio.value=3.5;comp.attack.value=.004;comp.release.value=.2;comp.connect(up);
     master=AC.createGain();master.gain.value=VOLS[volIdx];master.connect(comp);
@@ -32,20 +32,39 @@ function audioStart(){
     /* hujan: derau tersaring, dua lapis (desis halus dan butir deras) */
     const mk=(type,fq,q)=>{const s=AC.createBufferSource();s.buffer=noiseBuf;s.loop=true;s.playbackRate.value=type==='hp'?1.07:.93;const b=AC.createBiquadFilter();b.type=type==='hp'?'highpass':'bandpass';b.frequency.value=fq;b.Q.value=q;const g=AC.createGain();g.gain.value=0;s.connect(b);b.connect(g);g.connect(master);s.start(AC.currentTime+Math.random());return g};
     rainHi=mk('hp',5200,.5);rainMid=mk('bp',1500,.6);
-    ['pointerdown','keydown','touchend'].forEach(ev=>addEventListener(ev,()=>{if(AC&&soundOn&&!document.hidden&&AC.state!=='running'&&AC.state!=='closed')AC.resume().catch(()=>{})},true));
-    document.addEventListener('visibilitychange',()=>{if(!AC)return;document.hidden?AC.suspend():(soundOn&&AC.resume())});
+    if(!pasang){pasang=true;
+      ['pointerdown','keydown','touchend'].forEach(ev=>addEventListener(ev,()=>{if(AC&&soundOn&&!document.hidden&&AC.state!=='running'&&AC.state!=='closed')AC.resume().catch(()=>{})},true));
+      document.addEventListener('visibilitychange',()=>{if(!AC)return;document.hidden?AC.suspend():(soundOn&&AC.resume())})}
     let step=0;
     /* penjadwal dengan pandangan ke depan: nada dijadwalkan pada waktu pasti sehingga ritme rapat walau timer tersendat */
-    setInterval(()=>{if(document.hidden||AC.state!=='running')return;
+    tickId=setInterval(()=>{if(document.hidden)return;
+      if(AC.state!=='running'){if(soundOn&&AC.state!=='closed')AC.resume().catch(()=>{});return}
+      try{periksa()}catch(e){}
+      try{
       const area=typeof curArea==='string'?curArea:'desa',now=AC.currentTime;
-      const rk=typeof wx!=='undefined'?wx.k:0,fk=typeof wx!=='undefined'?(wx.f||0):0;
+      const rk=(typeof wx!=='undefined'&&wx.k)||0,fk=(typeof wx!=='undefined'&&wx.f)||0;
       windGain.gain.setTargetAtTime(soundOn?({salju:.09,gerhana:.07,ruin:.035,hutan:.025,desa:.012,abu:.06,bawah:.03,kubur:.08,mistis:.1}[area]||0)*(1+fk*.8+rk*.5):0,now,1);
       rainHi.gain.setTargetAtTime(soundOn?rk*.05:0,now,1.2);rainMid.gain.setTargetAtTime(soundOn?rk*.07:0,now,1.2);
       if(!soundOn)return;
       if(musicT<now-.05)musicT=now+.08;
       while(musicT<now+1.1){bus=musicBus;try{musicStep(step++,musicT-now)}catch(e){}finally{bus=sfxBus}musicT+=.28}
+      }catch(e){}
     },200);
   }catch(e){AC=null}
+}
+/* penjaga: bila keluaran berisi NaN (filter meledak) atau hening terus saat seharusnya berbunyi, bangun ulang mesin suara */
+const bufA=new Float32Array(512);
+function periksa(){
+  if(!anal)return;const n=performance.now();if(n-sepi<1000)return;sepi=n;
+  anal.getFloatTimeDomainData(bufA);let mx=0,bad=false;for(let i=0;i<bufA.length;i++){const v=bufA[i];if(v!==v||v===Infinity||v===-Infinity){bad=true;break}const a=v<0?-v:v;if(a>mx)mx=a}
+  hening=(!bad&&mx===0&&soundOn&&typeof playing!=='undefined'&&playing&&!paused)?hening+1:0;
+  if((bad||hening>=8)&&n-bangun>10000)bangunUlang();
+}
+let hening=0;
+function bangunUlang(){
+  bangun=performance.now();hening=0;clearInterval(tickId);const lama=AC;AC=null;anal=null;ends=[];musicT=0;
+  try{lama.close()}catch(e){}
+  audioStart();
 }
 function setVol(i){volIdx=Math.max(0,Math.min(VOLS.length-1,i));if(AC&&master)master.gain.setTargetAtTime(VOLS[volIdx],AC.currentTime,.05)}
 
