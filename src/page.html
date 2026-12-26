@@ -36,7 +36,7 @@ svg.i{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:2;stroke
 .bar i{position:absolute;inset:0;transform-origin:left;transition:transform .2s}
 .bar b{position:relative;display:block;font:800 12px/13px var(--body);text-align:center;text-shadow:0 1px 2px #000;font-variant-numeric:tabular-nums}
 #hp i{background:linear-gradient(90deg,#d7304d,#ff6f7f)}
-#xp{height:8px}#xp i{background:linear-gradient(90deg,#2aa891,var(--teal))}
+#xp{height:8px}#xp i{background:linear-gradient(90deg,#2aa891,var(--teal))}#xp.cap i{background:linear-gradient(90deg,#e0a82e,#ffd35a);box-shadow:0 0 8px #ffd35a;animation:capk 1.6s ease-in-out infinite}@keyframes capk{50%{opacity:.55}}@media(prefers-reduced-motion:reduce){#xp.cap i{animation:none}}
 #combo{align-self:flex-start;margin:2px 0 0;padding:3px 10px;border-radius:99px;background:#0009;border:1px solid #ffbf47;color:#ffd35a;font:400 15px var(--title);text-shadow:0 1px 3px #000;font-variant-numeric:tabular-nums;animation:pop .22s ease-out}
 #purse{font-size:12px;display:flex;gap:10px;text-shadow:0 1px 3px #000;font-variant-numeric:tabular-nums}
 #corner{top:10px;right:max(10px,env(safe-area-inset-right,0px));display:grid;gap:8px;justify-items:end}

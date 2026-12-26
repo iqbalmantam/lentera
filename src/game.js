@@ -11,7 +11,7 @@ const stat={
   get spd(){return 7*(1+perk('spd')*.1)*classOf().spd*(1-(shield().slow||0))*(1+.12*boon('kilat'))},
   get crit(){return .08+perk('crit')*.1+(weapon().crit||0)+.15*boon('tajam')},
   get cdr(){return 1-Math.min(.6,Math.min(.45,perk('cdr')*.15+(shield().cdr||0))+.2*boon('fokus'))},
-  get need(){return Math.round(80*Math.pow(S.lvl,1.35))}
+  get need(){return Math.round(80*Math.pow(S.lvl,1.5))}
 };
 let hero,heroId;
 function setHero(id){if(id===heroId)return;if(hero){scene.remove(hero.g);hero.mixer.stopAllAction()}heroId=id;hero=makeHero(id);scene.add(hero.g);xray(hero)}
@@ -191,9 +191,15 @@ function killEnemy(e){
     for(let i=0;i<5;i++)later(.15+i*.22,()=>{burst(e.x+rr(-2,2),height(e.x,e.z)+3,e.z+rr(-2,2),'#ffd35a',26,9);if(i%2===0)SFX.pick&&SFX.pick()})}
   onKill(e);
 }
+/* level hanya naik penuh bila raja tiap bab sudah tumbang: XP tetap terkumpul, tapi level tertahan di batas bab */
+const RAJA=['raja','ratuabu','dewibayang','rajabadai'],NAMA_RAJA=['Raja Gerhana','Ratu Abu','Dewi Bayang','Raja Badai'],BATAS=[5,8,11,14,20];let batasInfo=-1;
+function rajaTumbang(){let n=0;for(let i=0;i<4;i++){if((S.kings&&S.kings[RAJA[i]])||[S.done,S.done2,S.done3,S.done4][i])n++;else break}return n}
+const levelCap=()=>Math.max(BATAS[rajaTumbang()],S.lvl);
+const tertahan=()=>S.lvl>=levelCap()&&S.xp>=stat.need;
 function gainXp(n){
   if(petBonus('kunang'))n=Math.round(n*1.15);if(built('lonceng'))n=Math.round(n*1.1);
-  S.xp+=n;let up=0;while(S.xp>=stat.need){S.xp-=stat.need;S.lvl++;up++}
+  S.xp+=n;let up=0;const cap=levelCap();
+  while(S.xp>=stat.need){if(S.lvl>=cap){S.xp=stat.need;const k=rajaTumbang();if(k<4&&batasInfo!==k){batasInfo=k;toast('Level '+S.lvl+' tertahan. Kalahkan '+NAMA_RAJA[k]+' untuk naik level.',4800)}break}S.xp-=stat.need;S.lvl++;up++}
   if(up){H.hp=stat.maxHp;SFX.level();shockwave(H.x,H.z,'#ffd35a',6,.7);burst(H.x,height(H.x,H.z)+1,H.z,'#ffd35a',40,6);pendingPerks+=up;if(S.lvl-up<2&&S.lvl>=2)toast('Jurus baru: '+classOf().s1,3200)}
 }
 let pendingPerks=0;
@@ -398,7 +404,7 @@ function onKill(e){
   coachKill(e);abuKill(e);b3Kill(e);b4Kill(e);
   if(e.tag==='boss'&&!R.won){
     const stage={akar:1,batu:2,ratu:3,raja:5}[e.type]||e.kind.stage;
-    if(stage===S.main){R.won=true;clearEnemies('quest');hazards.forEach(h=>h.dmg=0);
+    if(stage===S.main){R.won=true;if(e.kind.final||e.type==='raja'){S.kings=S.kings||{};S.kings[e.type]=1;later(.6,()=>{toast(e.kind.name+' tumbang! Batas level naik ke '+levelCap(),3800);gainXp(0)})}clearEnemies('quest');hazards.forEach(h=>h.dmg=0);
       if(e.type==='raja'){S.done=true;later(1.2,()=>{completeMain();later(2.6,ending)})}else if(e.kind.final)later(1.2,()=>{completeMain();later(2.6,e.type==='ratuabu'?abuEnding:e.type==='rajabadai'?badaiEnding:mistisEnding)});else later(.9,completeMain)}
   }
   if(S.main===1&&e.type==='lumut'&&!R.boss&&e.tag!=='dun'){R.n=(R.n||0)+1;if(R.n>=6){R.boss=true;bossSpawn('akar',-72,8)}persist()}
@@ -793,7 +799,7 @@ function drawMap(){
 let hudT=0,questHtml='';
 function updateHud(dt){
   const mh=stat.maxHp;$('hp').children[0].style.transform=`scaleX(${clamp(H.hp/mh,0,1)})`;$('hp').children[1].textContent=Math.ceil(H.hp)+' / '+mh;
-  $('xp').children[0].style.transform=`scaleX(${clamp(S.xp/stat.need,0,1)})`;
+  $('xp').children[0].style.transform=`scaleX(${clamp(S.xp/stat.need,0,1)})`;$('xp').classList.toggle('cap',tertahan());
   for(const[id,k,max,locked] of[['bDodge','dodge',classOf().dodge,false],['bSpin','spin',6,S.lvl<2],['bBolt','bolt',3.5,!hasBolt()]]){const b=$(id);b.disabled=locked;b.querySelector('.cd').style.setProperty('--p',(H.cd[k]/(max*stat.cdr)*100)+'%')}
   {const u=$('bUlt'),full=FX.rage>=100;u.disabled=!full;u.classList.toggle('ready',full);u.style.setProperty('--p',FX.rage+'%')}
   const a=$('act');findNear();a.hidden=!near;if(near&&a.textContent!==near.label)a.textContent=near.label;
@@ -884,7 +890,7 @@ new ResizeObserver(resize).observe($('game'));loadPrefs();resize();
 $('load').hidden=true;$('title').hidden=false;offerContinue();
 renderer.setAnimationLoop(frame);
 flushProps();
-window.__g={bangunUlang,get AC(){return AC},SFX,SONG,musicStep,stepSound,settings,setArea(a){curArea=a},setFight(f,b){inFight=f;bossNow=b},get volIdx(){return volIdx},get cur(){return curArea},get musicBus(){return musicBus},get sfxBus(){return sfxBus},scene,charge,ultimate,arenaStart,makeElite,get rainG(){return rainHi?+rainHi.gain.value.toFixed(4):-1},get AC(){return AC},get mood(){return mood},get sun(){return sun},setT(v){T=v},get wx(){return wx},get nightK(){return nightK},dunEnter,dunLeave,get Dun(){return Dun},GATE,PROJECTS,buildProject,choosePet,get pet(){return pet},petMenu,gateMenu,projectMenu,equip,gearMenu,get hero(){return hero},openChest,CHESTS,switchClass,pickClass,openMap,travel,portrait,tryMove,colliders,get maxHp(){return stat.maxHp},hazards,stick,potion,bossIntro(t,x,z){H.x=x;H.z=z+9;bossSpawn(t,x,z)},perf(){renderer.info.autoReset=false;renderer.info.reset();frame(last+33);const r=renderer.info.render;const o={calls:r.calls,tris:r.triangles};renderer.info.autoReset=true;return o},spawn,step(){frame(last+1000/30)},reach(){const R0=.45,N=220,ok=(x,z)=>{if(!walkable(x,z))return false;const p={x,z};for(const c of colliders)pushOut(p,R0,c);return Math.hypot(p.x-x,p.z-z)<.05};const seen=new Set(['110,119']),q=[[110,119]];while(q.length){const[i,j]=q.pop();for(const[a,b] of[[1,0],[-1,0],[0,1],[0,-1]]){const u=i+a,v=j+b,k=u+','+v;if(u<0||v<0||u>=N||v>=N||seen.has(k)||!ok(u-110,v-110))continue;seen.add(k);q.push([u,v])}}
+window.__g={bangunUlang,gainXp,levelCap,rajaTumbang,get AC(){return AC},SFX,SONG,musicStep,stepSound,settings,setArea(a){curArea=a},setFight(f,b){inFight=f;bossNow=b},get volIdx(){return volIdx},get cur(){return curArea},get musicBus(){return musicBus},get sfxBus(){return sfxBus},scene,charge,ultimate,arenaStart,makeElite,get rainG(){return rainHi?+rainHi.gain.value.toFixed(4):-1},get AC(){return AC},get mood(){return mood},get sun(){return sun},setT(v){T=v},get wx(){return wx},get nightK(){return nightK},dunEnter,dunLeave,get Dun(){return Dun},GATE,PROJECTS,buildProject,choosePet,get pet(){return pet},petMenu,gateMenu,projectMenu,equip,gearMenu,get hero(){return hero},openChest,CHESTS,switchClass,pickClass,openMap,travel,portrait,tryMove,colliders,get maxHp(){return stat.maxHp},hazards,stick,potion,bossIntro(t,x,z){H.x=x;H.z=z+9;bossSpawn(t,x,z)},perf(){renderer.info.autoReset=false;renderer.info.reset();frame(last+33);const r=renderer.info.render;const o={calls:r.calls,tris:r.triangles};renderer.info.autoReset=true;return o},spawn,step(){frame(last+1000/30)},reach(){const R0=.45,N=220,ok=(x,z)=>{if(!walkable(x,z))return false;const p={x,z};for(const c of colliders)pushOut(p,R0,c);return Math.hypot(p.x-x,p.z-z)<.05};const seen=new Set(['110,119']),q=[[110,119]];while(q.length){const[i,j]=q.pop();for(const[a,b] of[[1,0],[-1,0],[0,1],[0,-1]]){const u=i+a,v=j+b,k=u+','+v;if(u<0||v<0||u>=N||v>=N||seen.has(k)||!ok(u-110,v-110))continue;seen.add(k);q.push([u,v])}}
 const near=(x,z,r)=>{for(let a=-r;a<=r;a++)for(let b=-r;b<=r;b++)if(Math.hypot(a,b)<=r&&seen.has((Math.round(x)+a+110)+','+(Math.round(z)+b+110)))return true;return false};
 const pts=[...CHESTS.map(c=>['peti',...c,2]),...MUSH.map(c=>['jamur',...c,1]),...ORE.map(c=>['bijih',...c,1]),...CP.map(c=>['cincin',...c,2]),...braziers.map(b=>['obor',b.x,b.z,2]),['patung',62,6,3],['akar',-72,8,3],['batu',62,-14,3],['ratu',0,-78,3],['raja',0,72,3],['dimas',-30,-74,3],['kemah',6,-48,4],...CAMPS.map(c=>[c.type,c.x,c.z,4])];
 return pts.filter(p=>!near(p[1],p[2],p[3])).map(p=>p.slice(0,3))},sim(sec){for(let i=0;i<sec*30;i++){const dt=1/30;T+=dt;curDt=dt;if(cine>0){cine-=dt;if(cine<=0){$('cine').classList.remove('on');$('hud').classList.remove('cine')}}if(playing&&!paused){updateHero(dt);updateEnemies(dt);updateFx(dt);updateItems(dt);updateStory(dt);updateTimers(dt);updatePet(dt);updateDungeon(dt);updateRace(dt);updateCamps(dt);findNear();if(pendingPerks>0&&H.hp>0)choosePerk()}}},pauseRender(v){renderer.setAnimationLoop(v?null:frame)},get paused(){return paused},get race(){return race},get pots(){return S.pots},get S(){return S},H,enemies,items,get boss(){return bossNow},get R(){return R},begin:()=>begin(fresh()),talkDone(){const b=$('talk').querySelector('.main');if(!$('talk').hidden&&b){b.click();return true}return false},
