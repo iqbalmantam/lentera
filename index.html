@@ -3597,11 +3597,24 @@ function menu(){
   baris.append(...kb);
   const isi=[el('p','Lompat langsung ke bab mana pun untuk menguji. Level, senjata, dan ramuan disiapkan sesuai bab. Simpanan permainanmu tidak disentuh.'),baris];
   BAB.forEach((b,k)=>{const r=el('div',undefined,'ujirow');r.append(el('b',b.nama),el('small',b.sub),btn('Mulai bab',()=>mulai(k,false),'main'),btn('Langsung ke raja',()=>mulai(k,true)));isi.push(r)});
-  isi.push(btn('Batal',closeModal));
+  isi.push(btn('Kunci menu uji di perangkat ini',()=>{try{localStorage.removeItem(FLAG)}catch(e){}const t=$('bUjiBab');t&&t.remove();closeModal()}));isi.push(btn('Batal',closeModal));
   modal('Uji bab',isi);
 }
-const t=document.createElement('button');t.type='button';t.id='bUjiBab';t.className='link';t.textContent='Uji bab (tanpa menyimpan)';t.onclick=menu;
-$('title').querySelector('.foot').append(t);
+const HASH='1b7119252b5f68b1ec735b2637ab7ebdff41e97c259f0c9a35d7e80b633524f8',FLAG='lentera-dev';
+const sha=async x=>[...new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(x)))].map(v=>v.toString(16).padStart(2,'0')).join('');
+function pasang(){
+  if($('bUjiBab'))return;
+  const t=document.createElement('button');t.type='button';t.id='bUjiBab';t.className='link';t.textContent='Uji bab (tanpa menyimpan)';t.onclick=menu;
+  $('title').querySelector('.foot').append(t);
+}
+/* menu uji hanya muncul di perangkat pemilik: buka sekali dengan alamat ?uji=KODE, lalu diingat di perangkat itu */
+(async()=>{
+  try{
+    const q=new URLSearchParams(location.search).get('uji');
+    if(q&&crypto.subtle&&await sha(q)===HASH){localStorage.setItem(FLAG,HASH);history.replaceState(null,'',location.pathname+location.hash)}
+    if(localStorage.getItem(FLAG)===HASH)pasang();
+  }catch(e){}
+})();
 })();
 
 }catch(e){console.error(e);fail()}
