@@ -47,7 +47,7 @@ function audioStart(){
       rainHi.gain.setTargetAtTime(soundOn?rk*.05:0,now,1.2);rainMid.gain.setTargetAtTime(soundOn?rk*.07:0,now,1.2);
       if(!soundOn)return;
       if(musicT<now-.05)musicT=now+.08;
-      while(musicT<now+1.1){bus=musicBus;try{musicStep(step++,musicT-now)}catch(e){}finally{bus=sfxBus}musicT+=.28}
+      while(musicT<now+1.9){bus=musicBus;try{musicStep(step++,musicT-now)}catch(e){}finally{bus=sfxBus}musicT+=.28}
       }catch(e){}
     },200);
   }catch(e){AC=null}
@@ -57,12 +57,13 @@ const bufA=new Float32Array(512);
 function periksa(){
   if(!anal)return;const n=performance.now();if(n-sepi<1000)return;sepi=n;
   anal.getFloatTimeDomainData(bufA);let mx=0,bad=false;for(let i=0;i<bufA.length;i++){const v=bufA[i];if(v!==v||v===Infinity||v===-Infinity){bad=true;break}const a=v<0?-v:v;if(a>mx)mx=a}
+  const ct=AC.currentTime;macet=(ct===ctLama&&!document.hidden)?macet+1:0;ctLama=ct;
   hening=(!bad&&mx===0&&soundOn&&typeof playing!=='undefined'&&playing&&!paused)?hening+1:0;
-  if((bad||hening>=8)&&n-bangun>10000)bangunUlang();
+  if((bad||hening>=8||macet>=3)&&n-bangun>10000)bangunUlang();
 }
-let hening=0;
+let hening=0,macet=0,ctLama=-1;
 function bangunUlang(){
-  bangun=performance.now();hening=0;clearInterval(tickId);const lama=AC;AC=null;anal=null;ends=[];musicT=0;
+  bangun=performance.now();hening=0;macet=0;ctLama=-1;clearInterval(tickId);const lama=AC;AC=null;anal=null;ends=[];musicT=0;
   try{lama.close()}catch(e){}
   audioStart();
 }

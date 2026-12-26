@@ -563,6 +563,7 @@ function settings(){
   modal('Pengaturan',[el('p','Permainan tersimpan otomatis.'),Object.assign(el('div',undefined,'list'),{}),el('p',''),btn('Kembali bermain',closeModal,'main')]);
   const l=$('modal').querySelector('.list');
   l.append(btn('Suara: '+(soundOn?'menyala':'mati'),()=>{soundOn=!soundOn;savePrefs();settings()}),
+    btn('Suara bermasalah? Nyalakan ulang',()=>{soundOn=true;savePrefs();bangunUlang();setTimeout(()=>{SFX.pick();settings()},400)}),
     btn('Volume: '+Math.round(VOLS[volIdx]*100)+'%',()=>{setVol((volIdx+1)%VOLS.length);savePrefs();SFX.pick();settings()}),
     btn('Grafis: '+QNAME[quality],()=>{setQuality(QKEYS[(QKEYS.indexOf(quality)+1)%4]);settings()}),
     btn('Jarak pandang: '+camCfg().n,()=>{camMode=camMode==='luas'?'sedang':camMode==='sedang'?'dekat':'luas';camDist=1;savePrefs();settings()}),
@@ -818,7 +819,7 @@ const camPos=new V3(0,30,40),look=new V3(0,3,0);
 const SUN_OFF=new V3(18,34,-14),SUN_R=new V3(0,1,0).cross(SUN_OFF).normalize(),SUN_U=SUN_OFF.clone().normalize().cross(SUN_R),snapT=new V3();
 function frame(now){lastFrameAt=performance.now();
   xrayMat.visible=!titleMode;
-  const raw=(now-last)/1000,dt=clamp(raw,0,.05);last=now;watchFps(raw);if(showFps)$('fps').textContent=Math.round(fps.value)+' fps, grafis '+['tinggi','sedang','ringan'][tier];T+=dt;uTime.value=T;
+  const raw=(now-last)/1000,dt=clamp(raw,0,.05);last=now;watchFps(raw);if(showFps)$('fps').textContent=Math.round(fps.value)+' fps, grafis '+['tinggi','sedang','ringan'][tier]+', suara '+(AC?AC.state:'-');T+=dt;uTime.value=T;
   curDt=dt;
   if(cine>0&&!paused){cine-=dt;if(cine<=0){$('cine').classList.remove('on');$('hud').classList.remove('cine');cineTarget=null}
     for(const e of enemies){e.rig.g.position.set(e.x,height(e.x,e.z),e.z);animCreature(e,T,false)}updateFx(dt)}
