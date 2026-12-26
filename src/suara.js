@@ -1,6 +1,6 @@
 /* ---------- suara (disintesis): musik berlapis per wilayah, efek suara per kelas, suasana alam ----------
    rantai keluaran: bus musik/efek -> volume pemain -> kompresor -> penguat -> pembatas puncak */
-let AC=null,master=null,musicBus=null,sfxBus=null,bus=null,verb=null,soundOn=true,windGain=null,noiseBuf=null,rainHi=null,rainMid=null,voices=0,lastThunder=0,musicT=0;
+let AC=null,master=null,musicBus=null,sfxBus=null,bus=null,verb=null,soundOn=true,windGain=null,noiseBuf=null,rainHi=null,rainMid=null,ends=[],lastThunder=0,musicT=0;
 const VOLS=[.5,.75,1,1.3,1.7];let volIdx=2;
 const SONG={desa:{root:220,chords:[[0,4,7],[-3,0,4],[5,9,12],[7,11,14]]},hutan:{root:196,chords:[[0,3,7],[-2,2,5],[3,7,10],[0,3,7]]},
   ruin:{root:207.65,chords:[[0,4,7],[1,5,8],[0,4,7],[-2,1,5]]},salju:{root:246.94,chords:[[0,3,7],[-4,0,3],[3,7,10],[-2,2,5]]},gerhana:{root:146.83,chords:[[0,3,6],[1,4,8],[-1,3,6],[0,3,7]]},
@@ -18,7 +18,7 @@ const clsNow=()=>(typeof S!=='undefined'&&S&&S.cls)||'ksatria';
 
 function audioStart(){
   if(AC){AC.resume&&AC.resume();return}
-  try{AC=new (window.AudioContext||window.webkitAudioContext)();
+  try{try{AC=new (window.AudioContext||window.webkitAudioContext)({latencyHint:'balanced'})}catch(e){AC=new (window.AudioContext||window.webkitAudioContext)()}
     const lim=AC.createDynamicsCompressor();lim.threshold.value=-2;lim.knee.value=0;lim.ratio.value=20;lim.attack.value=.001;lim.release.value=.08;lim.connect(AC.destination);
     const up=AC.createGain();up.gain.value=1.3;up.connect(lim);
     const comp=AC.createDynamicsCompressor();comp.threshold.value=-22;comp.knee.value=10;comp.ratio.value=3.5;comp.attack.value=.004;comp.release.value=.2;comp.connect(up);
@@ -32,6 +32,7 @@ function audioStart(){
     /* hujan: derau tersaring, dua lapis (desis halus dan butir deras) */
     const mk=(type,fq,q)=>{const s=AC.createBufferSource();s.buffer=noiseBuf;s.loop=true;s.playbackRate.value=type==='hp'?1.07:.93;const b=AC.createBiquadFilter();b.type=type==='hp'?'highpass':'bandpass';b.frequency.value=fq;b.Q.value=q;const g=AC.createGain();g.gain.value=0;s.connect(b);b.connect(g);g.connect(master);s.start(AC.currentTime+Math.random());return g};
     rainHi=mk('hp',5200,.5);rainMid=mk('bp',1500,.6);
+    ['pointerdown','keydown','touchend'].forEach(ev=>addEventListener(ev,()=>{if(AC&&soundOn&&!document.hidden&&AC.state!=='running'&&AC.state!=='closed')AC.resume().catch(()=>{})},true));
     document.addEventListener('visibilitychange',()=>{if(!AC)return;document.hidden?AC.suspend():(soundOn&&AC.resume())});
     let step=0;
     /* penjadwal dengan pandangan ke depan: nada dijadwalkan pada waktu pasti sehingga ritme rapat walau timer tersendat */
@@ -41,9 +42,9 @@ function audioStart(){
       windGain.gain.setTargetAtTime(soundOn?({salju:.09,gerhana:.07,ruin:.035,hutan:.025,desa:.012,abu:.06,bawah:.03,kubur:.08,mistis:.1}[area]||0)*(1+fk*.8+rk*.5):0,now,1);
       rainHi.gain.setTargetAtTime(soundOn?rk*.05:0,now,1.2);rainMid.gain.setTargetAtTime(soundOn?rk*.07:0,now,1.2);
       if(!soundOn)return;
-      if(musicT<now-.3)musicT=now+.05;
-      while(musicT<now+.3){bus=musicBus;try{musicStep(step++,musicT-now)}catch(e){}finally{bus=sfxBus}musicT+=.28}
-    },100);
+      if(musicT<now-.05)musicT=now+.08;
+      while(musicT<now+1.1){bus=musicBus;try{musicStep(step++,musicT-now)}catch(e){}finally{bus=sfxBus}musicT+=.28}
+    },200);
   }catch(e){AC=null}
 }
 function setVol(i){volIdx=Math.max(0,Math.min(VOLS.length-1,i));if(AC&&master)master.gain.setTargetAtTime(VOLS[volIdx],AC.currentTime,.05)}
@@ -72,19 +73,20 @@ function musicStep(step,dl){
   }
 }
 
+const nv=()=>{const n=AC.currentTime;if(ends.length>40)ends=ends.filter(e=>e>n);let c=0;for(const e of ends)if(e>n)c++;return c};
 function env(node,t,vol,att,dur,send,pan){
-  voices++;setTimeout(()=>voices--,Math.max(0,(t-AC.currentTime))*1000+(dur+att)*1000+120);
+  ends.push(t+dur+att+.1);
   const g=AC.createGain();g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(Math.max(.0001,vol),t+att);g.gain.exponentialRampToValueAtTime(.0001,t+dur);node.connect(g);
   let out=g;if(pan&&AC.createStereoPanner){const p=AC.createStereoPanner();p.pan.value=Math.max(-1,Math.min(1,pan));g.connect(p);out=p}
   out.connect(bus||sfxBus);
   if(send){const s=AC.createGain();s.gain.value=send;out.connect(s);s.connect(verb)}}
 function tone(f,dur,type='sine',vol=.2,delay=0,slide=1,send=.18,pan=0){
-  if(!AC||!soundOn||voices>(vol>.12?44:26))return;const t=AC.currentTime+delay,o=AC.createOscillator();o.type=type;o.frequency.setValueAtTime(f,t);if(slide!==1)o.frequency.exponentialRampToValueAtTime(Math.max(20,f*slide),t+dur);
+  if(!AC||!soundOn||nv()>(vol>.12?70:42))return;const t=AC.currentTime+delay,o=AC.createOscillator();o.type=type;o.frequency.setValueAtTime(f,t);if(slide!==1)o.frequency.exponentialRampToValueAtTime(Math.max(20,f*slide),t+dur);
   env(o,t,vol,.012,dur,send,pan);o.start(t);o.stop(t+dur+.05)}
 function pad(f,dur,vol,delay=0){if(!AC||!soundOn)return;const t=AC.currentTime+delay,lp=AC.createBiquadFilter();lp.type='lowpass';lp.frequency.value=900;
   for(const d of[-6,6]){const o=AC.createOscillator();o.type='sawtooth';o.frequency.value=f;o.detune.value=d;o.connect(lp);o.start(t);o.stop(t+dur+.1)}env(lp,t,vol,1.2,dur,.7)}
 /* desis/derau tersaring yang frekuensinya meluncur; dasar dari ayunan, tebasan, hembusan, hentakan */
-function sweep(dur,vol,f0,f1,o={}){if(!AC||!soundOn||voices>38)return;const t=AC.currentTime+(o.delay||0),n=AC.createBufferSource(),bp=AC.createBiquadFilter();
+function sweep(dur,vol,f0,f1,o={}){if(!AC||!soundOn||nv()>60)return;const t=AC.currentTime+(o.delay||0),n=AC.createBufferSource(),bp=AC.createBiquadFilter();
   n.buffer=noiseBuf;bp.type=o.type||'bandpass';bp.Q.value=o.q||1;bp.frequency.setValueAtTime(f0,t);bp.frequency.exponentialRampToValueAtTime(Math.max(30,f1),t+dur);
   n.connect(bp);env(bp,t,vol,o.att||.006,dur,o.send===undefined?.15:o.send,o.pan);n.start(t,Math.random());n.stop(t+dur+.05)}
 const hiss=(dur,vol,freq)=>sweep(dur,vol,freq,freq*.35);
@@ -93,7 +95,7 @@ function ping(f,dur,vol,delay=0,pan=0,send=.3){for(const[m,v,d]of[[1,1,1],[2.76,
 function thump(f,dur,vol,delay=0,pan=0){tone(f,dur,'sine',vol,delay,.35,.1,pan);sweep(.03,vol*.5,2500,800,{delay,pan,send:0})}
 /* petikan: segitiga dengan filter yang menutup, untuk melodi dan tali busur */
 function pluck(f,dur,vol,delay=0,pan=0,send=.35){
-  if(!AC||!soundOn||voices>40)return;const t=AC.currentTime+delay,o=AC.createOscillator(),o2=AC.createOscillator(),g2=AC.createGain(),lp=AC.createBiquadFilter();
+  if(!AC||!soundOn||nv()>64)return;const t=AC.currentTime+delay,o=AC.createOscillator(),o2=AC.createOscillator(),g2=AC.createGain(),lp=AC.createBiquadFilter();
   o.type='triangle';o2.type='sine';o.frequency.value=f;o2.frequency.value=f*2.005;g2.gain.value=.35;
   lp.type='lowpass';lp.frequency.setValueAtTime(Math.min(9000,f*7),t);lp.frequency.exponentialRampToValueAtTime(Math.max(200,f*1.5),t+dur);
   o.connect(lp);o2.connect(g2);g2.connect(lp);env(lp,t,vol,.006,dur,send,pan);o.start(t);o2.start(t);o.stop(t+dur+.05);o2.stop(t+dur+.05)}
