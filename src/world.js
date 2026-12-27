@@ -132,9 +132,9 @@ function groundColor(x,z,h,bare){
   const wrap=(i,j,c)=>{const s=256/c,x=i/s,y=j/s,a=Math.floor(x),b=Math.floor(y),fx=x-a,fy=y-b,h=(u,v)=>{const q=Math.sin((u%c)*127.1+(v%c)*311.7+c)*43758.5453;return q-Math.floor(q)},ux=fx*fx*(3-2*fx),uy=fy*fy*(3-2*fy);return lerp(lerp(h(a,b),h(a+1,b),ux),lerp(h(a,b+1),h(a+1,b+1),ux),uy)};
   const det=tex(256,(d,o,i,j)=>{d[o]=(wrap(i,j,8)*.6+wrap(i,j,32)*.4)*255;d[o+1]=wrap(i,j,64)*255;d[o+3]=255});
   const mat=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.95});
-  mat.onBeforeCompile=sh=>{sh.uniforms.uSplat={value:splat};sh.uniforms.uDet={value:det};sh.uniforms.uTime=uTime;
+  mat.onBeforeCompile=sh=>{sh.uniforms.uWet=uWet;sh.uniforms.uSplat={value:splat};sh.uniforms.uDet={value:det};sh.uniforms.uTime=uTime;
     sh.vertexShader='varying vec2 vG;\n'+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvG=position.xz;');
-    sh.fragmentShader='uniform sampler2D uSplat,uDet;uniform float uTime;varying vec2 vG;\n'+sh.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
+    sh.fragmentShader='uniform sampler2D uSplat,uDet;uniform float uTime,uWet;varying vec2 vG;\n'+sh.fragmentShader.replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\nroughnessFactor=mix(roughnessFactor,.38,uWet*.85);').replace('#include <color_fragment>',`#include <color_fragment>\n      diffuseColor.rgb*=1.-uWet*.2;
       {vec2 sp=texture2D(uSplat,(vG+120.)/240.).rg;float n1=texture2D(uDet,vG/23.).r,n2=texture2D(uDet,vG/5.3).g;
       float pd=(1.-sp.r)*6.+(n1-.5)*1.3;float path=1.-smoothstep(1.75,2.75,pd);
       vec3 pc=vG.y<-40.?vec3(.45,.53,.68):vG.y>40.?vec3(.15,.11,.22):vec3(.66,.47,.21);
@@ -163,7 +163,7 @@ function groundColor(x,z,h,bare){
 })();
 
 /* ---------- air ---------- */
-const uGlint={value:0};
+const uGlint={value:0},uWet={value:0};
 const water=(()=>{const g=new THREE.PlaneGeometry(420,420,64,64);g.rotateX(-Math.PI/2);
   const m=new THREE.MeshStandardMaterial({color:C('#2f8fbf').convertSRGBToLinear(),transparent:true,roughness:.22,metalness:.2});
   const N=256,data=new Uint8Array(N*N*4);for(let j=0;j<N;j++)for(let i=0;i<N;i++){const h=height(i/N*240-120,j/N*240-120),o=(j*N+i)*4;data[o]=clamp((h+5)/8*255,0,255);data[o+3]=255}

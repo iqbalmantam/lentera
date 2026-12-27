@@ -484,9 +484,9 @@ function groundColor(x,z,h,bare){
   const wrap=(i,j,c)=>{const s=256/c,x=i/s,y=j/s,a=Math.floor(x),b=Math.floor(y),fx=x-a,fy=y-b,h=(u,v)=>{const q=Math.sin((u%c)*127.1+(v%c)*311.7+c)*43758.5453;return q-Math.floor(q)},ux=fx*fx*(3-2*fx),uy=fy*fy*(3-2*fy);return lerp(lerp(h(a,b),h(a+1,b),ux),lerp(h(a,b+1),h(a+1,b+1),ux),uy)};
   const det=tex(256,(d,o,i,j)=>{d[o]=(wrap(i,j,8)*.6+wrap(i,j,32)*.4)*255;d[o+1]=wrap(i,j,64)*255;d[o+3]=255});
   const mat=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.95});
-  mat.onBeforeCompile=sh=>{sh.uniforms.uSplat={value:splat};sh.uniforms.uDet={value:det};sh.uniforms.uTime=uTime;
+  mat.onBeforeCompile=sh=>{sh.uniforms.uWet=uWet;sh.uniforms.uSplat={value:splat};sh.uniforms.uDet={value:det};sh.uniforms.uTime=uTime;
     sh.vertexShader='varying vec2 vG;\n'+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvG=position.xz;');
-    sh.fragmentShader='uniform sampler2D uSplat,uDet;uniform float uTime;varying vec2 vG;\n'+sh.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
+    sh.fragmentShader='uniform sampler2D uSplat,uDet;uniform float uTime,uWet;varying vec2 vG;\n'+sh.fragmentShader.replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\nroughnessFactor=mix(roughnessFactor,.38,uWet*.85);').replace('#include <color_fragment>',`#include <color_fragment>\n      diffuseColor.rgb*=1.-uWet*.2;
       {vec2 sp=texture2D(uSplat,(vG+120.)/240.).rg;float n1=texture2D(uDet,vG/23.).r,n2=texture2D(uDet,vG/5.3).g;
       float pd=(1.-sp.r)*6.+(n1-.5)*1.3;float path=1.-smoothstep(1.75,2.75,pd);
       vec3 pc=vG.y<-40.?vec3(.45,.53,.68):vG.y>40.?vec3(.15,.11,.22):vec3(.66,.47,.21);
@@ -515,7 +515,7 @@ function groundColor(x,z,h,bare){
 })();
 
 /* ---------- air ---------- */
-const uGlint={value:0};
+const uGlint={value:0},uWet={value:0};
 const water=(()=>{const g=new THREE.PlaneGeometry(420,420,64,64);g.rotateX(-Math.PI/2);
   const m=new THREE.MeshStandardMaterial({color:C('#2f8fbf').convertSRGBToLinear(),transparent:true,roughness:.22,metalness:.2});
   const N=256,data=new Uint8Array(N*N*4);for(let j=0;j<N;j++)for(let i=0;i<N;i++){const h=height(i/N*240-120,j/N*240-120),o=(j*N+i)*4;data[o]=clamp((h+5)/8*255,0,255);data[o+3]=255}
@@ -891,7 +891,7 @@ function audioStart(){
       try{periksa()}catch(e){}
       try{
       const area=typeof curArea==='string'?curArea:'desa',now=AC.currentTime;
-      const rk=(typeof wx!=='undefined'&&wx.k)||0,fk=(typeof wx!=='undefined'&&wx.f)||0;
+      const rk=(typeof wx!=='undefined'&&wx.k)||0,fk=(typeof wx!=='undefined'&&Math.max(wx.f||0,wx.p||0))||0;
       windGain.gain.setTargetAtTime(soundOn?({salju:.09,gerhana:.07,ruin:.035,hutan:.025,desa:.012,abu:.06,bawah:.03,kubur:.08,mistis:.1}[area]||0)*(1+fk*.8+rk*.5):0,now,1);
       rainHi.gain.setTargetAtTime(soundOn?rk*.05:0,now,1.2);rainMid.gain.setTargetAtTime(soundOn?rk*.07:0,now,1.2);
       if(!soundOn)return;
@@ -922,7 +922,6 @@ function musicStep(step,dl){
   const area=typeof curArea==='string'?curArea:'desa',song=SONG[area]||SONG.gerhana,boss=typeof bossNow!=='undefined'&&!!bossNow,fight=boss||(typeof inFight!=='undefined'&&inFight);
   const rk=typeof wx!=='undefined'?wx.k:0,nk=typeof nightK!=='undefined'?nightK:0,s16=step%16,bar=Math.floor(step/16);
   const chord=song.chords[bar%4],minor=(chord[1]-chord[0])===3,sc=minor?MIN:MAJ;
-  if(rk>.7&&step%8===0&&Math.random()<.18&&AC.currentTime-lastThunder>14){lastThunder=AC.currentTime;tone(52,2.4,'sawtooth',.2,dl,.35,.5);hiss(2,.18,260)}
   if(nk>.5&&rk<.3&&(area==='desa'||area==='hutan')&&Math.random()<.5){const f=4200+Math.random()*300;for(let i=0;i<3;i++)tone(f,.04,'sine',.02,dl+i*.07,1,.2)}
   if((area==='desa'||area==='hutan')&&Math.random()<.025){const f=2000+Math.random()*900;for(let i=0;i<3;i++)tone(f,.09,'sine',.04,dl+i*.12,1.25,.6)}
   /* alas: pad akord yang tebal */
@@ -974,6 +973,7 @@ function drum(f,dur,vol){thump(f,dur,vol)}
 function panAt(x,z){if(x===undefined||typeof camera==='undefined')return 0;try{const v=new THREE.Vector3(x,0,z).project(camera);return Math.max(-.85,Math.min(.85,v.x*.9))}catch(e){return 0}}
 const sfxLast={},gate=(k,ms)=>{const n=performance.now();if(n-(sfxLast[k]||0)<ms)return false;sfxLast[k]=n;return true};
 const SFX={
+  guntur(d=.8){if(!AC||!soundOn)return;tone(46,3,'sawtooth',.26,d,.4,.6);tone(31,2.4,'sine',.3,d,.5,.5);tone(78,1.2,'triangle',.14,d+.15,.5,.5);setTimeout(()=>{try{hiss(2.2,.16,280)}catch(e){}},d*1000)},
   swing:()=>{if(!gate('sw',60))return;
     if(clsNow()==='barbar'){sweep(.26,.62,500,1900,{q:.8,send:.12});thump(95,.2,.34,.04)}
     else{sweep(.2,.55,1500,4800,{q:1.1,send:.12});ping(rv(2400),.25,.07,.08)}},
@@ -2577,7 +2577,7 @@ function updateHud(dt){
   const bb=$('bossbar');bb.hidden=!bossNow;if(bossNow){bb.firstElementChild.textContent=bossNow.kind.name;bb.querySelector('i').style.transform=`scaleX(${Math.max(0,bossNow.hp/bossNow.max)})`}
   hudT-=dt;if(hudT>0)return;hudT=.12;
   $('lvn').textContent=S.lvl;$('bPot').querySelector('small').textContent=S.pots;
-  $('purse').textContent=`${S.gold} koin   ${crystalCount()}/3 Bara`+(Dun||!OUTSIDE.includes(curArea)?'':'   '+timeWord()+(wx.k>.5?', hujan':wx.f>.5?', kabut':''));
+  $('purse').textContent=`${S.gold} koin   ${crystalCount()}/3 Bara`+(Dun?'':(OUTSIDE.includes(curArea)?'   '+timeWord()+(wx.p>.5?', badai salju':wx.k>.5?', hujan':wx.f>.5?', kabut':''):wx.p>.5?'   Badai abu':''));
   const q=Dun?{t:(Run.daily?'Harian, lantai ':'Lantai ')+Dun.floor,d:Dun.cleared?'Turun lewat tangga, atau keluar lewat portal hijau.':`Kalahkan musuh. Tersisa ${enemies.filter(e=>e.tag==='dun'&&!e.dead).length}.`}:MAIN[S.main],box=$('quest');
   const side=Object.keys(SIDE).filter(id=>!Dun&&S.side[id]&&S.side[id].state===1).map(id=>SIDE[id].d(S.side[id]));
   const desc=q?(typeof q.d==='function'?q.d():q.d):'Jelajahi lembah dan selesaikan misi sampingan.';
@@ -2657,7 +2657,7 @@ new ResizeObserver(resize).observe($('game'));loadPrefs();resize();
 $('load').hidden=true;$('title').hidden=false;offerContinue();
 renderer.setAnimationLoop(frame);
 flushProps();
-window.__g={bangunUlang,begin,fresh,gainXp,levelCap,rajaTumbang,get AC(){return AC},SFX,SONG,musicStep,stepSound,settings,setArea(a){curArea=a},setFight(f,b){inFight=f;bossNow=b},get volIdx(){return volIdx},get cur(){return curArea},get musicBus(){return musicBus},get sfxBus(){return sfxBus},scene,charge,ultimate,arenaStart,makeElite,get rainG(){return rainHi?+rainHi.gain.value.toFixed(4):-1},get AC(){return AC},get mood(){return mood},get sun(){return sun},setT(v){T=v},get wx(){return wx},get nightK(){return nightK},dunEnter,dunLeave,get Dun(){return Dun},GATE,PROJECTS,buildProject,choosePet,get pet(){return pet},petMenu,gateMenu,projectMenu,equip,gearMenu,get hero(){return hero},openChest,CHESTS,switchClass,pickClass,openMap,travel,portrait,tryMove,colliders,get maxHp(){return stat.maxHp},hazards,stick,potion,bossIntro(t,x,z){H.x=x;H.z=z+9;bossSpawn(t,x,z)},perf(){renderer.info.autoReset=false;renderer.info.reset();frame(last+33);const r=renderer.info.render;const o={calls:r.calls,tris:r.triangles};renderer.info.autoReset=true;return o},spawn,step(){frame(last+1000/30)},reach(){const R0=.45,N=220,ok=(x,z)=>{if(!walkable(x,z))return false;const p={x,z};for(const c of colliders)pushOut(p,R0,c);return Math.hypot(p.x-x,p.z-z)<.05};const seen=new Set(['110,119']),q=[[110,119]];while(q.length){const[i,j]=q.pop();for(const[a,b] of[[1,0],[-1,0],[0,1],[0,-1]]){const u=i+a,v=j+b,k=u+','+v;if(u<0||v<0||u>=N||v>=N||seen.has(k)||!ok(u-110,v-110))continue;seen.add(k);q.push([u,v])}}
+window.__g={get leaves(){return leaves},get lfMat(){return lfMat},applyTier,get tier(){return tier},get wx(){return wx},get uWet(){return uWet},kilat,bangunUlang,begin,fresh,gainXp,levelCap,rajaTumbang,get AC(){return AC},SFX,SONG,musicStep,stepSound,settings,setArea(a){curArea=a},setFight(f,b){inFight=f;bossNow=b},get volIdx(){return volIdx},get cur(){return curArea},get musicBus(){return musicBus},get sfxBus(){return sfxBus},scene,charge,ultimate,arenaStart,makeElite,get rainG(){return rainHi?+rainHi.gain.value.toFixed(4):-1},get AC(){return AC},get mood(){return mood},get sun(){return sun},setT(v){T=v},get wx(){return wx},get nightK(){return nightK},dunEnter,dunLeave,get Dun(){return Dun},GATE,PROJECTS,buildProject,choosePet,get pet(){return pet},petMenu,gateMenu,projectMenu,equip,gearMenu,get hero(){return hero},openChest,CHESTS,switchClass,pickClass,openMap,travel,portrait,tryMove,colliders,get maxHp(){return stat.maxHp},hazards,stick,potion,bossIntro(t,x,z){H.x=x;H.z=z+9;bossSpawn(t,x,z)},perf(){renderer.info.autoReset=false;renderer.info.reset();frame(last+33);const r=renderer.info.render;const o={calls:r.calls,tris:r.triangles};renderer.info.autoReset=true;return o},spawn,step(){frame(last+1000/30)},reach(){const R0=.45,N=220,ok=(x,z)=>{if(!walkable(x,z))return false;const p={x,z};for(const c of colliders)pushOut(p,R0,c);return Math.hypot(p.x-x,p.z-z)<.05};const seen=new Set(['110,119']),q=[[110,119]];while(q.length){const[i,j]=q.pop();for(const[a,b] of[[1,0],[-1,0],[0,1],[0,-1]]){const u=i+a,v=j+b,k=u+','+v;if(u<0||v<0||u>=N||v>=N||seen.has(k)||!ok(u-110,v-110))continue;seen.add(k);q.push([u,v])}}
 const near=(x,z,r)=>{for(let a=-r;a<=r;a++)for(let b=-r;b<=r;b++)if(Math.hypot(a,b)<=r&&seen.has((Math.round(x)+a+110)+','+(Math.round(z)+b+110)))return true;return false};
 const pts=[...CHESTS.map(c=>['peti',...c,2]),...MUSH.map(c=>['jamur',...c,1]),...ORE.map(c=>['bijih',...c,1]),...CP.map(c=>['cincin',...c,2]),...braziers.map(b=>['obor',b.x,b.z,2]),['patung',62,6,3],['akar',-72,8,3],['batu',62,-14,3],['ratu',0,-78,3],['raja',0,72,3],['dimas',-30,-74,3],['kemah',6,-48,4],...CAMPS.map(c=>[c.type,c.x,c.z,4])];
 return pts.filter(p=>!near(p[1],p[2],p[3])).map(p=>p.slice(0,3))},sim(sec){for(let i=0;i<sec*30;i++){const dt=1/30;T+=dt;curDt=dt;if(cine>0){cine-=dt;if(cine<=0){$('cine').classList.remove('on');$('hud').classList.remove('cine')}}if(playing&&!paused){updateHero(dt);updateEnemies(dt);updateFx(dt);updateItems(dt);updateStory(dt);updateTimers(dt);updatePet(dt);updateDungeon(dt);updateRace(dt);updateCamps(dt);findNear();if(pendingPerks>0&&H.hp>0)choosePerk()}}},pauseRender(v){renderer.setAnimationLoop(v?null:frame)},get paused(){return paused},get race(){return race},get pots(){return S.pots},get S(){return S},H,enemies,items,get boss(){return bossNow},get R(){return R},begin:()=>begin(fresh()),talkDone(){const b=$('talk').querySelector('.main');if(!$('talk').hidden&&b){b.click();return true}return false},
@@ -3469,7 +3469,42 @@ const FF_N=coarse?28:56,ffGeo=new THREE.BufferGeometry(),ffPos=new Float32Array(
 ffGeo.setAttribute('position',new THREE.BufferAttribute(ffPos,3));
 const ffMat=new THREE.PointsMaterial({map:glowTex,size:.85,transparent:true,opacity:0,blending:THREE.AdditiveBlending,depthWrite:false,color:0xd8ff7a,fog:false});
 const fireflies=new THREE.Points(ffGeo,ffMat);fireflies.frustumCulled=false;fireflies.visible=false;scene.add(fireflies);
+/* cuaca khas wilayah: badai salju, badai abu, petir, tanah basah, daun dan kelopak berguguran */
+const SP_N=coarse?220:420,spPos=new Float32Array(SP_N*3),spSeed=Array.from({length:SP_N},()=>[rr(-20,20),rr(0,14),rr(-20,20),rr(0,TAU),rr(.6,1.4)]);
+const spGeo=new THREE.BufferGeometry();spGeo.setAttribute('position',new THREE.BufferAttribute(spPos,3));
+const spMat=new THREE.PointsMaterial({map:glowTex,size:.34,transparent:true,opacity:0,depthWrite:false,fog:false,color:0xffffff});
+const stormP=new THREE.Points(spGeo,spMat);stormP.frustumCulled=false;stormP.visible=false;scene.add(stormP);
+const LF_N=coarse?36:70,lfPos=new Float32Array(LF_N*3),lfCol=new Float32Array(LF_N*3),lfSeed=Array.from({length:LF_N},()=>[rr(-18,18),rr(0,9),rr(-18,18),rr(0,TAU),rr(.6,1.3)]);
+const lfGeo=new THREE.BufferGeometry();lfGeo.setAttribute('position',new THREE.BufferAttribute(lfPos,3));lfGeo.setAttribute('color',new THREE.BufferAttribute(lfCol,3));
+const lfTex=(()=>{const c=document.createElement('canvas');c.width=c.height=32;const x=c.getContext('2d');x.fillStyle='#fff';x.beginPath();x.ellipse(16,16,13,7,.6,0,TAU);x.fill();return new THREE.CanvasTexture(c)})();
+const lfMat=new THREE.PointsMaterial({map:lfTex,size:.75,vertexColors:true,transparent:true,opacity:0,depthWrite:false,alphaTest:.1});
+const leaves=new THREE.Points(lfGeo,lfMat);leaves.frustumCulled=false;leaves.visible=false;scene.add(leaves);
+const LF_COL={hutan:['#e0a63a','#c4572a','#7fbf4a','#d98a2e'],desa:['#ffd1e0','#ffffff','#ffc2d4','#fff0b0']};let lfArea='',litT=14,wetV=0;
+function kilat(){flash('#e4ecff',.5);setTimeout(()=>flash('#ffffff',.38),130);setTimeout(()=>flash('#dbe6ff',.25),260);SFX.guntur(rr(.4,2.2))}
+function weatherTick(dt){
+  const sk=(curArea==='salju'||curArea==='abu')&&!Dun&&playing;
+  wx.p=lerp(wx.p||0,sk&&wx.kind==='hujan'?1:0,Math.min(1,dt*.5));
+  stormP.visible=wx.p>.03;
+  if(stormP.visible){const snow=curArea==='salju',vx=snow?2.2:9,vy=snow?-3.4:.5;
+    spMat.color.setHex(snow?0xffffff:0xff9a52);spMat.size=snow?.55:.4;spMat.blending=snow?THREE.NormalBlending:THREE.AdditiveBlending;spMat.opacity=(snow?.85:.8)*wx.p;
+    for(let i=0;i<SP_N;i++){const q=spSeed[i],x=((q[0]+T*vx*q[4]+Math.sin(T*q[4]+q[3])*(snow?.8:.4)-H.x)%40+60)%40-20,z=((q[2]-H.z)%40+60)%40-20,ty=((q[1]+T*vy*q[4])%14+14)%14;
+      spPos[i*3]=H.x+x;spPos[i*3+2]=H.z+z;spPos[i*3+1]=height(H.x+x,H.z+z)+ty}
+    spGeo.attributes.position.needsUpdate=true;
+    scene.fog.near*=1-.3*wx.p;scene.fog.far*=1-.35*wx.p}
+  /* petir saat hujan deras */
+  litT-=dt;if(litT<=0){litT=rr(10,28);if(wx.k>.75&&playing&&!Dun&&!(cine>0))kilat()}
+  /* tanah basah mengering perlahan sesudah hujan */
+  wetV=Math.max(wx.k,wetV-dt/90);if(!playing||Dun||!OUTSIDE.includes(curArea))wetV=0;uWet.value=wetV;
+  /* daun berguguran di hutan, kelopak di desa */
+  const lf=(curArea==='hutan'||curArea==='desa')&&!Dun&&playing&&tier<2&&wx.k<.3&&!(cine>0);
+  if(lf&&lfArea!==curArea){lfArea=curArea;LF_COL[curArea].forEach((h,k)=>{});for(let i=0;i<LF_N;i++){const c=C(LF_COL[curArea][i%4]);lfCol[i*3]=c.r;lfCol[i*3+1]=c.g;lfCol[i*3+2]=c.b}lfGeo.attributes.color.needsUpdate=true}
+  lfMat.opacity=lerp(lfMat.opacity,lf?.9:0,Math.min(1,dt*1.5));leaves.visible=lfMat.opacity>.03;
+  if(leaves.visible){for(let i=0;i<LF_N;i++){const q=lfSeed[i],x=((q[0]+Math.sin(T*.7*q[4]+q[3])*2.2-H.x)%36+54)%36-18,z=((q[2]+Math.cos(T*.5*q[4]+q[3])*1.6-H.z)%36+54)%36-18,ty=((q[1]-T*.9*q[4])%9+9)%9;
+      lfPos[i*3]=H.x+x;lfPos[i*3+2]=H.z+z;lfPos[i*3+1]=height(H.x+x,H.z+z)+ty}
+    lfGeo.attributes.position.needsUpdate=true}
+}
 function atmosTick(dt){
+  weatherTick(dt);
   if(!playing)return;
   const g=GRADE[curArea]||GRADE.desa,k=Math.min(1,dt*1.2),night=nightK*.5;
   _tg.set(g[0]*(1-night*.1),g[1]*(1-night*.04),g[2]*(1+night*.1));

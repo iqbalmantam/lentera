@@ -42,7 +42,7 @@ function audioStart(){
       try{periksa()}catch(e){}
       try{
       const area=typeof curArea==='string'?curArea:'desa',now=AC.currentTime;
-      const rk=(typeof wx!=='undefined'&&wx.k)||0,fk=(typeof wx!=='undefined'&&wx.f)||0;
+      const rk=(typeof wx!=='undefined'&&wx.k)||0,fk=(typeof wx!=='undefined'&&Math.max(wx.f||0,wx.p||0))||0;
       windGain.gain.setTargetAtTime(soundOn?({salju:.09,gerhana:.07,ruin:.035,hutan:.025,desa:.012,abu:.06,bawah:.03,kubur:.08,mistis:.1}[area]||0)*(1+fk*.8+rk*.5):0,now,1);
       rainHi.gain.setTargetAtTime(soundOn?rk*.05:0,now,1.2);rainMid.gain.setTargetAtTime(soundOn?rk*.07:0,now,1.2);
       if(!soundOn)return;
@@ -73,7 +73,6 @@ function musicStep(step,dl){
   const area=typeof curArea==='string'?curArea:'desa',song=SONG[area]||SONG.gerhana,boss=typeof bossNow!=='undefined'&&!!bossNow,fight=boss||(typeof inFight!=='undefined'&&inFight);
   const rk=typeof wx!=='undefined'?wx.k:0,nk=typeof nightK!=='undefined'?nightK:0,s16=step%16,bar=Math.floor(step/16);
   const chord=song.chords[bar%4],minor=(chord[1]-chord[0])===3,sc=minor?MIN:MAJ;
-  if(rk>.7&&step%8===0&&Math.random()<.18&&AC.currentTime-lastThunder>14){lastThunder=AC.currentTime;tone(52,2.4,'sawtooth',.2,dl,.35,.5);hiss(2,.18,260)}
   if(nk>.5&&rk<.3&&(area==='desa'||area==='hutan')&&Math.random()<.5){const f=4200+Math.random()*300;for(let i=0;i<3;i++)tone(f,.04,'sine',.02,dl+i*.07,1,.2)}
   if((area==='desa'||area==='hutan')&&Math.random()<.025){const f=2000+Math.random()*900;for(let i=0;i<3;i++)tone(f,.09,'sine',.04,dl+i*.12,1.25,.6)}
   /* alas: pad akord yang tebal */
@@ -125,6 +124,7 @@ function drum(f,dur,vol){thump(f,dur,vol)}
 function panAt(x,z){if(x===undefined||typeof camera==='undefined')return 0;try{const v=new THREE.Vector3(x,0,z).project(camera);return Math.max(-.85,Math.min(.85,v.x*.9))}catch(e){return 0}}
 const sfxLast={},gate=(k,ms)=>{const n=performance.now();if(n-(sfxLast[k]||0)<ms)return false;sfxLast[k]=n;return true};
 const SFX={
+  guntur(d=.8){if(!AC||!soundOn)return;tone(46,3,'sawtooth',.26,d,.4,.6);tone(31,2.4,'sine',.3,d,.5,.5);tone(78,1.2,'triangle',.14,d+.15,.5,.5);setTimeout(()=>{try{hiss(2.2,.16,280)}catch(e){}},d*1000)},
   swing:()=>{if(!gate('sw',60))return;
     if(clsNow()==='barbar'){sweep(.26,.62,500,1900,{q:.8,send:.12});thump(95,.2,.34,.04)}
     else{sweep(.2,.55,1500,4800,{q:1.1,send:.12});ping(rv(2400),.25,.07,.08)}},

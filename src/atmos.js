@@ -16,7 +16,42 @@ const FF_N=coarse?28:56,ffGeo=new THREE.BufferGeometry(),ffPos=new Float32Array(
 ffGeo.setAttribute('position',new THREE.BufferAttribute(ffPos,3));
 const ffMat=new THREE.PointsMaterial({map:glowTex,size:.85,transparent:true,opacity:0,blending:THREE.AdditiveBlending,depthWrite:false,color:0xd8ff7a,fog:false});
 const fireflies=new THREE.Points(ffGeo,ffMat);fireflies.frustumCulled=false;fireflies.visible=false;scene.add(fireflies);
+/* cuaca khas wilayah: badai salju, badai abu, petir, tanah basah, daun dan kelopak berguguran */
+const SP_N=coarse?220:420,spPos=new Float32Array(SP_N*3),spSeed=Array.from({length:SP_N},()=>[rr(-20,20),rr(0,14),rr(-20,20),rr(0,TAU),rr(.6,1.4)]);
+const spGeo=new THREE.BufferGeometry();spGeo.setAttribute('position',new THREE.BufferAttribute(spPos,3));
+const spMat=new THREE.PointsMaterial({map:glowTex,size:.34,transparent:true,opacity:0,depthWrite:false,fog:false,color:0xffffff});
+const stormP=new THREE.Points(spGeo,spMat);stormP.frustumCulled=false;stormP.visible=false;scene.add(stormP);
+const LF_N=coarse?36:70,lfPos=new Float32Array(LF_N*3),lfCol=new Float32Array(LF_N*3),lfSeed=Array.from({length:LF_N},()=>[rr(-18,18),rr(0,9),rr(-18,18),rr(0,TAU),rr(.6,1.3)]);
+const lfGeo=new THREE.BufferGeometry();lfGeo.setAttribute('position',new THREE.BufferAttribute(lfPos,3));lfGeo.setAttribute('color',new THREE.BufferAttribute(lfCol,3));
+const lfTex=(()=>{const c=document.createElement('canvas');c.width=c.height=32;const x=c.getContext('2d');x.fillStyle='#fff';x.beginPath();x.ellipse(16,16,13,7,.6,0,TAU);x.fill();return new THREE.CanvasTexture(c)})();
+const lfMat=new THREE.PointsMaterial({map:lfTex,size:.75,vertexColors:true,transparent:true,opacity:0,depthWrite:false,alphaTest:.1});
+const leaves=new THREE.Points(lfGeo,lfMat);leaves.frustumCulled=false;leaves.visible=false;scene.add(leaves);
+const LF_COL={hutan:['#e0a63a','#c4572a','#7fbf4a','#d98a2e'],desa:['#ffd1e0','#ffffff','#ffc2d4','#fff0b0']};let lfArea='',litT=14,wetV=0;
+function kilat(){flash('#e4ecff',.5);setTimeout(()=>flash('#ffffff',.38),130);setTimeout(()=>flash('#dbe6ff',.25),260);SFX.guntur(rr(.4,2.2))}
+function weatherTick(dt){
+  const sk=(curArea==='salju'||curArea==='abu')&&!Dun&&playing;
+  wx.p=lerp(wx.p||0,sk&&wx.kind==='hujan'?1:0,Math.min(1,dt*.5));
+  stormP.visible=wx.p>.03;
+  if(stormP.visible){const snow=curArea==='salju',vx=snow?2.2:9,vy=snow?-3.4:.5;
+    spMat.color.setHex(snow?0xffffff:0xff9a52);spMat.size=snow?.55:.4;spMat.blending=snow?THREE.NormalBlending:THREE.AdditiveBlending;spMat.opacity=(snow?.85:.8)*wx.p;
+    for(let i=0;i<SP_N;i++){const q=spSeed[i],x=((q[0]+T*vx*q[4]+Math.sin(T*q[4]+q[3])*(snow?.8:.4)-H.x)%40+60)%40-20,z=((q[2]-H.z)%40+60)%40-20,ty=((q[1]+T*vy*q[4])%14+14)%14;
+      spPos[i*3]=H.x+x;spPos[i*3+2]=H.z+z;spPos[i*3+1]=height(H.x+x,H.z+z)+ty}
+    spGeo.attributes.position.needsUpdate=true;
+    scene.fog.near*=1-.3*wx.p;scene.fog.far*=1-.35*wx.p}
+  /* petir saat hujan deras */
+  litT-=dt;if(litT<=0){litT=rr(10,28);if(wx.k>.75&&playing&&!Dun&&!(cine>0))kilat()}
+  /* tanah basah mengering perlahan sesudah hujan */
+  wetV=Math.max(wx.k,wetV-dt/90);if(!playing||Dun||!OUTSIDE.includes(curArea))wetV=0;uWet.value=wetV;
+  /* daun berguguran di hutan, kelopak di desa */
+  const lf=(curArea==='hutan'||curArea==='desa')&&!Dun&&playing&&tier<2&&wx.k<.3&&!(cine>0);
+  if(lf&&lfArea!==curArea){lfArea=curArea;LF_COL[curArea].forEach((h,k)=>{});for(let i=0;i<LF_N;i++){const c=C(LF_COL[curArea][i%4]);lfCol[i*3]=c.r;lfCol[i*3+1]=c.g;lfCol[i*3+2]=c.b}lfGeo.attributes.color.needsUpdate=true}
+  lfMat.opacity=lerp(lfMat.opacity,lf?.9:0,Math.min(1,dt*1.5));leaves.visible=lfMat.opacity>.03;
+  if(leaves.visible){for(let i=0;i<LF_N;i++){const q=lfSeed[i],x=((q[0]+Math.sin(T*.7*q[4]+q[3])*2.2-H.x)%36+54)%36-18,z=((q[2]+Math.cos(T*.5*q[4]+q[3])*1.6-H.z)%36+54)%36-18,ty=((q[1]-T*.9*q[4])%9+9)%9;
+      lfPos[i*3]=H.x+x;lfPos[i*3+2]=H.z+z;lfPos[i*3+1]=height(H.x+x,H.z+z)+ty}
+    lfGeo.attributes.position.needsUpdate=true}
+}
 function atmosTick(dt){
+  weatherTick(dt);
   if(!playing)return;
   const g=GRADE[curArea]||GRADE.desa,k=Math.min(1,dt*1.2),night=nightK*.5;
   _tg.set(g[0]*(1-night*.1),g[1]*(1-night*.04),g[2]*(1+night*.1));
