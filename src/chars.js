@@ -34,7 +34,7 @@ function character(key,o={}){
   model.traverse(n=>{
     if(!n.isMesh)return;parts[n.name]=n;n.frustumCulled=false;n.castShadow=true;n.receiveShadow=false;denorm(n.geometry);
     if(/Eyes/i.test(n.name)){n.material=emissive(o.eyes||'#7dfff0',2.4);return}
-    if(!mat){mat=new THREE.MeshStandardMaterial({map:n.material.map,color:new THREE.Color(o.tint||'#ffffff'),roughness:.72,metalness:.05,skinning:undefined,emissive:new THREE.Color(0,0,0)});mat.onBeforeCompile=rimShader}
+    if(!mat){mat=new THREE.MeshStandardMaterial({map:n.material.map,color:new THREE.Color(o.tint||'#ffffff'),roughness:.72,metalness:.05,emissive:new THREE.Color(0,0,0)});mat.onBeforeCompile=rimShader}
     n.material=mat});
   for(const n in parts)if(hide.some(h=>n.startsWith(h)))parts[n].visible=false;
   fuse(model,key+'|'+hide.join(),mat);

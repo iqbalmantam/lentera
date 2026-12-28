@@ -1,6 +1,6 @@
 /* ---------- suara (disintesis): musik berlapis per wilayah, efek suara per kelas, suasana alam ----------
    rantai keluaran: bus musik/efek -> volume pemain -> kompresor -> penguat -> pembatas puncak */
-let AC=null,master=null,musicBus=null,sfxBus=null,bus=null,verb=null,soundOn=true,windGain=null,noiseBuf=null,rainHi=null,rainMid=null,ends=[],lastThunder=0,musicT=0,tickId=0,anal=null,sepi=0,bangun=0,pasang=false;
+let AC=null,master=null,musicBus=null,sfxBus=null,bus=null,verb=null,soundOn=true,windGain=null,noiseBuf=null,rainHi=null,rainMid=null,ends=[],musicT=0,tickId=0,anal=null,sepi=0,bangun=0,pasang=false;
 const VOLS=[.5,.75,1,1.3,1.7];let volIdx=2;
 const SONG={desa:{root:220,chords:[[0,4,7],[-3,0,4],[5,9,12],[7,11,14]]},hutan:{root:196,chords:[[0,3,7],[-2,2,5],[3,7,10],[0,3,7]]},
   ruin:{root:207.65,chords:[[0,4,7],[1,5,8],[0,4,7],[-2,1,5]]},salju:{root:246.94,chords:[[0,3,7],[-4,0,3],[3,7,10],[-2,2,5]]},gerhana:{root:146.83,chords:[[0,3,6],[1,4,8],[-1,3,6],[0,3,7]]},
