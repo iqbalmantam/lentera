@@ -15,7 +15,7 @@ function tandaPerangkat(){let g='';try{const gl=renderer.getContext(),x=gl.getEx
 const baca=()=>{try{return JSON.parse(localStorage.getItem(KEY))}catch(e){return null}};
 /* pasang tingkat grafis lalu ukur: bilas dulu 0,45 dtk (kompilasi shader dan buffer baru), kemudian rata-rata selama 1,1 dtk */
 async function ukur(n){
-  applyTier(n);
+  ultra=false;applyTier(n);
   let t=await raf(),w=t+450,lambat=0;
   while(t<w){const x=await raf();if(x-t>200&&++lambat>=2)return{fps:0,p95:999};t=x}
   let ds=[],prev=await raf(),end=prev+1100;lambat=0;
@@ -38,7 +38,7 @@ async function uji(){
     }
   }catch(e){pilih=2}
   clearTimeout(jaga);
-  fps.tier=pilih;fps.dropped=pilih>0;fps.slow=fps.calm=0;fps.wait=2;applyTier(pilih);savePrefs();
+  fps.tier=pilih;fps.dropped=pilih>0;fps.slow=fps.calm=0;fps.wait=2;fps.ultra=false;fps.noUltra=false;fps.up=0;applyQ();savePrefs();
   try{localStorage.setItem(KEY,JSON.stringify({sig:tandaPerangkat(),tier:pilih,at:Date.now()}))}catch(e){}
   isi.style.transform='scaleX(1)';bar.hidden=true;tampil();kunci(false);jalan=false;
 }

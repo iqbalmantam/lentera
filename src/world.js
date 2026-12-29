@@ -374,21 +374,23 @@ function updateMood(area,progress,dt,force,extra=0){
 }
 
 /* ---------- pasca-proses: bloom + grading ---------- */
-let composer,bloom,finalPass,tier=0,quality='auto';
+let composer,bloom,finalPass,tier=0,quality='auto',ultra=false;
 const TIERS=[{pr:[1.75,2],bloom:true,shadow:1,grass:1},{pr:[1.5,1.5],bloom:true,shadow:.5,grass:.6},{pr:[1.25,1.3],bloom:false,shadow:0,grass:.3}];
 function applyTier(n){tier=n;const t=TIERS[n];bloom.enabled=t.bloom;
-  for(const rt of[composer.renderTarget1,composer.renderTarget2]){const s=[4,2,0][n];if(rt.samples!==s){rt.samples=s;rt.dispose()}}
-  sun.castShadow=t.shadow>0;const size=2048*(t.shadow||1);if(sun.shadow.mapSize.x!==size){sun.shadow.mapSize.setScalar(size);if(sun.shadow.map){sun.shadow.map.dispose();sun.shadow.map=null}}
-  grassSets.forEach(m=>m.count=Math.floor(m.userData.full*t.grass));resize()}
+  for(const rt of[composer.renderTarget1,composer.renderTarget2]){const s=Math.min(ultra&&n===0?8:[4,2,0][n],renderer.capabilities.maxSamples||4);if(rt.samples!==s){rt.samples=s;rt.dispose()}}
+  sun.castShadow=t.shadow>0;const size=ultra&&n===0?4096:2048*(t.shadow||1);if(sun.shadow.mapSize.x!==size){sun.shadow.mapSize.setScalar(size);if(sun.shadow.map){sun.shadow.map.dispose();sun.shadow.map=null}}
+  grassSets.forEach(m=>m.count=Math.floor(m.userData.full*t.grass));finalPass.uniforms.sharp.value=ultra&&n===0?.35:0;resize()}
 /* grafis otomatis: ponsel mulai dari sedang; turun bila dua detik berturut-turut lambat; tingkat hasil penyesuaian diingat */
 const autoStart=()=>coarse?1:0;
-const fps={t:0,n:0,value:60,calm:0,slow:0,dropped:false,wait:2,tier:autoStart()};
+const fps={t:0,n:0,value:60,calm:0,slow:0,dropped:false,wait:2,tier:autoStart(),ultra:false,up:0,uslow:0,noUltra:false};
 function watchFps(raw){
   if(raw>.5||document.hidden){fps.t=fps.n=0;return}
   fps.t+=raw;fps.n++;if(fps.t<1)return;fps.value=fps.n/fps.t;fps.t=fps.n=0;
   if(quality!=='auto'){return}if(fps.wait>0){fps.wait--;return}
+  if(ultra&&quality==='auto'){if(fps.value<46){if(++fps.uslow>1){fps.ultra=false;fps.noUltra=true;fps.uslow=0;fps.wait=2;applyQ();savePrefs()}}else fps.uslow=0;return}
   if(fps.value<(tier?40:48)&&tier<2){fps.calm=0;if(++fps.slow>1){fps.dropped=true;autoTier(tier+1)}return}
   fps.slow=0;
+  if(tier===0&&!fps.dropped&&!fps.noUltra&&fps.value>57){if(++fps.up>12){fps.up=0;fps.ultra=true;fps.wait=2;applyQ()}}else fps.up=0;
   if(fps.value>55&&tier>0&&!fps.dropped){if(++fps.calm>8)autoTier(tier-1)}else fps.calm=0;
 }
 function autoTier(n){fps.tier=n;fps.calm=fps.slow=0;fps.wait=2;applyTier(n);savePrefs()}
@@ -397,14 +399,16 @@ function setupComposer(){
   composer=new THREE.EffectComposer(renderer,rt);
   composer.addPass(new THREE.RenderPass(scene,camera));
   bloom=new THREE.UnrealBloomPass(new THREE.Vector2(256,256),.55,.45,.82);composer.addPass(bloom);
-  finalPass=new THREE.ShaderPass({uniforms:{tDiffuse:{value:null},flash:{value:0},tint:{value:new V3(1,1,1)},sat:{value:1},low:{value:0}},
+  finalPass=new THREE.ShaderPass({uniforms:{tDiffuse:{value:null},flash:{value:0},tint:{value:new V3(1,1,1)},sat:{value:1},low:{value:0},sharp:{value:0},px:{value:new THREE.Vector2(1/1280,1/720)}},
     vertexShader:'varying vec2 v;void main(){v=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
-    fragmentShader:`uniform sampler2D tDiffuse;uniform float flash,sat,low;uniform vec3 tint;varying vec2 v;
-    void main(){vec3 c=texture2D(tDiffuse,v).rgb*.7;
+    fragmentShader:`uniform sampler2D tDiffuse;uniform float flash,sat,low,sharp;uniform vec2 px;uniform vec3 tint;varying vec2 v;
+    void main(){vec3 c=texture2D(tDiffuse,v).rgb;
+    if(sharp>0.){vec3 n=(texture2D(tDiffuse,v+vec2(px.x,0.)).rgb+texture2D(tDiffuse,v-vec2(px.x,0.)).rgb+texture2D(tDiffuse,v+vec2(0.,px.y)).rgb+texture2D(tDiffuse,v-vec2(0.,px.y)).rgb)*.25;c=max(c+sharp*(c-n),0.);}
+    c*=.7;
     c=(c*(2.3*c+.04))/(c*(2.2*c+.55)+.12);            /* filmic */
     c=pow(c,vec3(1./2.1));float l=dot(c,vec3(.3,.59,.11));c=mix(vec3(l),c,1.2*sat);c*=tint;c=mix(c,c*c*(3.-2.*c),.22);
     c+=vec3(-.012,.0,.028)*(1.-l)+vec3(.022,.008,-.014)*l;
-    vec2 q=v-.5;c*=1.-dot(q,q)*.62;c=mix(c,c*vec3(1.3,.5,.45),low*smoothstep(.5,1.05,length(q)*1.5));c+=flash;gl_FragColor=vec4(c,1.);}`});
+    vec2 q=v-.5;c*=1.-dot(q,q)*.62;c=mix(c,c*vec3(1.3,.5,.45),low*smoothstep(.5,1.05,length(q)*1.5));c+=flash;c+=(fract(sin(dot(gl_FragCoord.xy,vec2(12.9898,78.233)))*43758.5453)-.5)/255.;gl_FragColor=vec4(c,1.);}`});
   composer.addPass(finalPass);
 }
 setupComposer();
@@ -412,7 +416,7 @@ setupComposer();
 function linearize(){scene.traverse(o=>{const g=o.geometry,at=g&&g.attributes.color;if(at&&!g.userData.lin&&!at.lin){const a=at.array;for(let i=0;i<a.length;i++)a[i]=Math.pow(a[i],2.2);at.lin=true}})}
 function resize(){
   const w=$('game').clientWidth,h=$('game').clientHeight;if(!w||!h)return;
-  const pr=Math.min(devicePixelRatio,TIERS[tier].pr[coarse?0:1]);
-  renderer.setPixelRatio(pr);renderer.setSize(w,h,false);composer.setPixelRatio(pr);composer.setSize(w,h);
+  const pr=Math.min(devicePixelRatio,ultra&&tier===0?(coarse?2.25:2.5):TIERS[tier].pr[coarse?0:1]);
+  renderer.setPixelRatio(pr);renderer.setSize(w,h,false);composer.setPixelRatio(pr);composer.setSize(w,h);finalPass.uniforms.px.value.set(1/(w*pr),1/(h*pr));
   camera.aspect=w/h;camera.fov=typeof camFov==='function'?camFov():w<h?50:40;camera.updateProjectionMatrix();
 }

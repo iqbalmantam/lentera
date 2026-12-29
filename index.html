@@ -733,21 +733,23 @@ function updateMood(area,progress,dt,force,extra=0){
 }
 
 /* ---------- pasca-proses: bloom + grading ---------- */
-let composer,bloom,finalPass,tier=0,quality='auto';
+let composer,bloom,finalPass,tier=0,quality='auto',ultra=false;
 const TIERS=[{pr:[1.75,2],bloom:true,shadow:1,grass:1},{pr:[1.5,1.5],bloom:true,shadow:.5,grass:.6},{pr:[1.25,1.3],bloom:false,shadow:0,grass:.3}];
 function applyTier(n){tier=n;const t=TIERS[n];bloom.enabled=t.bloom;
-  for(const rt of[composer.renderTarget1,composer.renderTarget2]){const s=[4,2,0][n];if(rt.samples!==s){rt.samples=s;rt.dispose()}}
-  sun.castShadow=t.shadow>0;const size=2048*(t.shadow||1);if(sun.shadow.mapSize.x!==size){sun.shadow.mapSize.setScalar(size);if(sun.shadow.map){sun.shadow.map.dispose();sun.shadow.map=null}}
-  grassSets.forEach(m=>m.count=Math.floor(m.userData.full*t.grass));resize()}
+  for(const rt of[composer.renderTarget1,composer.renderTarget2]){const s=Math.min(ultra&&n===0?8:[4,2,0][n],renderer.capabilities.maxSamples||4);if(rt.samples!==s){rt.samples=s;rt.dispose()}}
+  sun.castShadow=t.shadow>0;const size=ultra&&n===0?4096:2048*(t.shadow||1);if(sun.shadow.mapSize.x!==size){sun.shadow.mapSize.setScalar(size);if(sun.shadow.map){sun.shadow.map.dispose();sun.shadow.map=null}}
+  grassSets.forEach(m=>m.count=Math.floor(m.userData.full*t.grass));finalPass.uniforms.sharp.value=ultra&&n===0?.35:0;resize()}
 /* grafis otomatis: ponsel mulai dari sedang; turun bila dua detik berturut-turut lambat; tingkat hasil penyesuaian diingat */
 const autoStart=()=>coarse?1:0;
-const fps={t:0,n:0,value:60,calm:0,slow:0,dropped:false,wait:2,tier:autoStart()};
+const fps={t:0,n:0,value:60,calm:0,slow:0,dropped:false,wait:2,tier:autoStart(),ultra:false,up:0,uslow:0,noUltra:false};
 function watchFps(raw){
   if(raw>.5||document.hidden){fps.t=fps.n=0;return}
   fps.t+=raw;fps.n++;if(fps.t<1)return;fps.value=fps.n/fps.t;fps.t=fps.n=0;
   if(quality!=='auto'){return}if(fps.wait>0){fps.wait--;return}
+  if(ultra&&quality==='auto'){if(fps.value<46){if(++fps.uslow>1){fps.ultra=false;fps.noUltra=true;fps.uslow=0;fps.wait=2;applyQ();savePrefs()}}else fps.uslow=0;return}
   if(fps.value<(tier?40:48)&&tier<2){fps.calm=0;if(++fps.slow>1){fps.dropped=true;autoTier(tier+1)}return}
   fps.slow=0;
+  if(tier===0&&!fps.dropped&&!fps.noUltra&&fps.value>57){if(++fps.up>12){fps.up=0;fps.ultra=true;fps.wait=2;applyQ()}}else fps.up=0;
   if(fps.value>55&&tier>0&&!fps.dropped){if(++fps.calm>8)autoTier(tier-1)}else fps.calm=0;
 }
 function autoTier(n){fps.tier=n;fps.calm=fps.slow=0;fps.wait=2;applyTier(n);savePrefs()}
@@ -756,14 +758,16 @@ function setupComposer(){
   composer=new THREE.EffectComposer(renderer,rt);
   composer.addPass(new THREE.RenderPass(scene,camera));
   bloom=new THREE.UnrealBloomPass(new THREE.Vector2(256,256),.55,.45,.82);composer.addPass(bloom);
-  finalPass=new THREE.ShaderPass({uniforms:{tDiffuse:{value:null},flash:{value:0},tint:{value:new V3(1,1,1)},sat:{value:1},low:{value:0}},
+  finalPass=new THREE.ShaderPass({uniforms:{tDiffuse:{value:null},flash:{value:0},tint:{value:new V3(1,1,1)},sat:{value:1},low:{value:0},sharp:{value:0},px:{value:new THREE.Vector2(1/1280,1/720)}},
     vertexShader:'varying vec2 v;void main(){v=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
-    fragmentShader:`uniform sampler2D tDiffuse;uniform float flash,sat,low;uniform vec3 tint;varying vec2 v;
-    void main(){vec3 c=texture2D(tDiffuse,v).rgb*.7;
+    fragmentShader:`uniform sampler2D tDiffuse;uniform float flash,sat,low,sharp;uniform vec2 px;uniform vec3 tint;varying vec2 v;
+    void main(){vec3 c=texture2D(tDiffuse,v).rgb;
+    if(sharp>0.){vec3 n=(texture2D(tDiffuse,v+vec2(px.x,0.)).rgb+texture2D(tDiffuse,v-vec2(px.x,0.)).rgb+texture2D(tDiffuse,v+vec2(0.,px.y)).rgb+texture2D(tDiffuse,v-vec2(0.,px.y)).rgb)*.25;c=max(c+sharp*(c-n),0.);}
+    c*=.7;
     c=(c*(2.3*c+.04))/(c*(2.2*c+.55)+.12);            /* filmic */
     c=pow(c,vec3(1./2.1));float l=dot(c,vec3(.3,.59,.11));c=mix(vec3(l),c,1.2*sat);c*=tint;c=mix(c,c*c*(3.-2.*c),.22);
     c+=vec3(-.012,.0,.028)*(1.-l)+vec3(.022,.008,-.014)*l;
-    vec2 q=v-.5;c*=1.-dot(q,q)*.62;c=mix(c,c*vec3(1.3,.5,.45),low*smoothstep(.5,1.05,length(q)*1.5));c+=flash;gl_FragColor=vec4(c,1.);}`});
+    vec2 q=v-.5;c*=1.-dot(q,q)*.62;c=mix(c,c*vec3(1.3,.5,.45),low*smoothstep(.5,1.05,length(q)*1.5));c+=flash;c+=(fract(sin(dot(gl_FragCoord.xy,vec2(12.9898,78.233)))*43758.5453)-.5)/255.;gl_FragColor=vec4(c,1.);}`});
   composer.addPass(finalPass);
 }
 setupComposer();
@@ -771,8 +775,8 @@ setupComposer();
 function linearize(){scene.traverse(o=>{const g=o.geometry,at=g&&g.attributes.color;if(at&&!g.userData.lin&&!at.lin){const a=at.array;for(let i=0;i<a.length;i++)a[i]=Math.pow(a[i],2.2);at.lin=true}})}
 function resize(){
   const w=$('game').clientWidth,h=$('game').clientHeight;if(!w||!h)return;
-  const pr=Math.min(devicePixelRatio,TIERS[tier].pr[coarse?0:1]);
-  renderer.setPixelRatio(pr);renderer.setSize(w,h,false);composer.setPixelRatio(pr);composer.setSize(w,h);
+  const pr=Math.min(devicePixelRatio,ultra&&tier===0?(coarse?2.25:2.5):TIERS[tier].pr[coarse?0:1]);
+  renderer.setPixelRatio(pr);renderer.setSize(w,h,false);composer.setPixelRatio(pr);composer.setSize(w,h);finalPass.uniforms.px.value.set(1/(w*pr),1/(h*pr));
   camera.aspect=w/h;camera.fov=typeof camFov==='function'?camFov():w<h?50:40;camera.updateProjectionMatrix();
 }
 /* ---------- karakter beranimasi ---------- */
@@ -2345,7 +2349,7 @@ function settings(){
   l.append(btn('Suara: '+(soundOn?lg('menyala','on'):lg('mati','off')),()=>{soundOn=!soundOn;savePrefs();settings()}),
     btn('Suara bermasalah? Nyalakan ulang',()=>{soundOn=true;savePrefs();bangunUlang();setTimeout(()=>{SFX.pick();settings()},400)}),
     btn('Volume: '+Math.round(VOLS[volIdx]*100)+'%',()=>{setVol((volIdx+1)%VOLS.length);savePrefs();SFX.pick();settings()}),
-    btn('Grafis: '+(LANG==='en'?{auto:'auto',tinggi:'high',sedang:'medium',ringan:'low'}[quality]:QNAME[quality]),()=>{setQuality(QKEYS[(QKEYS.indexOf(quality)+1)%4]);settings()}),
+    btn('Grafis: '+(LANG==='en'?{auto:'auto',ultra:'ultra',tinggi:'high',sedang:'medium',ringan:'low'}[quality]:QNAME[quality]),()=>{setQuality(QKEYS[(QKEYS.indexOf(quality)+1)%QKEYS.length]);settings()}),
     btn('Jarak pandang: '+camCfg().n,()=>{camMode=camMode==='luas'?'sedang':camMode==='sedang'?'dekat':'luas';camDist=1;savePrefs();settings()}),
     btn('Penghitung FPS: '+(showFps?lg('tampil','shown'):lg('sembunyi','hidden')),()=>{showFps=!showFps;savePrefs();settings()}),
     btn('Kesulitan: '+(LANG==='en'?{santai:'easy',normal:'normal',tantangan:'hard'}[diff().name]:diff().name),()=>{const k=Object.keys(DIFF);S.diff=k[(k.indexOf(S.diff||'normal')+1)%3];for(const e of enemies){const r=e.hp/e.max;e.max=e.kind.hp*diff().hp;e.hp=e.max*r}persist();settings()}),
@@ -2354,16 +2358,19 @@ function settings(){
     ...(canInstall()?[btn('Pasang di layar utama',installApp)]:[]),
     btn('Kembali ke desa',()=>{closeModal();dunClear();if(race)race=null;H.x=0;H.z=7;toast('Kembali ke Desa Lentera')}));
 }
-const QKEYS=['auto','tinggi','sedang','ringan'],QNAME={auto:'otomatis',tinggi:'tinggi',sedang:'sedang',ringan:'ringan'},PREF=KEY+'-pref';
+const QKEYS=['auto','ultra','tinggi','sedang','ringan'],QNAME={auto:'otomatis',ultra:'ultra',tinggi:'tinggi',sedang:'sedang',ringan:'ringan'},PREF=KEY+'-pref';
 let showFps=false,camMode='luas';
 const CAMS={luas:{n:'Luas',d:[22,25],h:[.88,.74],r:[.52,.66],fov:[40,50],z:[.75,1.35]},sedang:{n:'Sedang',d:[15.5,18],h:.67,r:.74,fov:[44,56],z:[.65,1.5]},dekat:{n:'Dekat',d:[11.5,13.5],h:.6,r:.8,fov:[44,56],z:[.65,1.5]}};
 const camCfg=()=>CAMS[camMode]||CAMS.luas,camFov=()=>camCfg().fov[camera.aspect<1?1:0];
-function savePrefs(){try{localStorage.setItem(PREF,JSON.stringify({quality,showFps,camMode,soundOn,vol:volIdx,autoTier:fps.tier,autoDropped:fps.dropped}))}catch(e){}$('fps').hidden=!showFps}
-function setQuality(q){quality=q;fps.dropped=false;fps.slow=fps.calm=0;fps.wait=2;fps.tier=autoStart();applyTier(q==='auto'?fps.tier:{tinggi:0,sedang:1,ringan:2}[q]);savePrefs()}
+function savePrefs(){try{localStorage.setItem(PREF,JSON.stringify({quality,showFps,camMode,soundOn,vol:volIdx,autoTier:fps.tier,autoDropped:fps.dropped,noUltra:fps.noUltra}))}catch(e){}$('fps').hidden=!showFps}
+function setQuality(q){quality=q;fps.dropped=false;fps.slow=fps.calm=0;fps.wait=2;fps.tier=autoStart();fps.ultra=false;fps.up=0;applyQ();savePrefs()}
+const qTier=q=>q==='auto'?fps.tier:{ultra:0,tinggi:0,sedang:1,ringan:2}[q];
+function applyQ(){ultra=quality==='ultra'||(quality==='auto'&&fps.ultra&&fps.tier===0);applyTier(qTier(quality))}
 function loadPrefs(){let p=null;try{p=JSON.parse(localStorage.getItem(PREF))}catch(e){}
   if(p){showFps=!!p.showFps;if(CAMS[p.camMode])camMode=p.camMode;soundOn=p.soundOn!==false;if(Number.isInteger(p.vol)&&p.vol>=0&&p.vol<VOLS.length)volIdx=p.vol;if(QKEYS.includes(p.quality))quality=p.quality}
   if(p&&[0,1,2].includes(p.autoTier)){fps.tier=p.autoTier;fps.dropped=!!p.autoDropped}
-  applyTier(quality==='auto'?fps.tier:{tinggi:0,sedang:1,ringan:2}[quality]);$('fps').hidden=!showFps}
+  if(p)fps.noUltra=!!p.noUltra;
+  applyQ();$('fps').hidden=!showFps}
 
 /* ================= masukan ================= */
 const keys={},stick={x:0,z:0,id:null};let camYaw=0,camDist=1,drag=null,pinch=0;const touches=new Map();
@@ -2665,7 +2672,7 @@ new ResizeObserver(resize).observe($('game'));loadPrefs();resize();
 $('load').hidden=true;$('title').hidden=false;offerContinue();
 renderer.setAnimationLoop(frame);
 flushProps();
-window.__g={get tr(){return tr},get leaves(){return leaves},get lfMat(){return lfMat},applyTier,get tier(){return tier},get wx(){return wx},get uWet(){return uWet},kilat,bangunUlang,fresh,gainXp,levelCap,rajaTumbang,get AC(){return AC},SFX,SONG,musicStep,stepSound,settings,setArea(a){curArea=a},setFight(f,b){inFight=f;bossNow=b},get volIdx(){return volIdx},get cur(){return curArea},get musicBus(){return musicBus},get sfxBus(){return sfxBus},scene,charge,ultimate,arenaStart,makeElite,get rainG(){return rainHi?+rainHi.gain.value.toFixed(4):-1},get mood(){return mood},get sun(){return sun},setT(v){T=v},get nightK(){return nightK},dunEnter,dunLeave,get Dun(){return Dun},GATE,PROJECTS,buildProject,choosePet,get pet(){return pet},petMenu,gateMenu,projectMenu,equip,gearMenu,get hero(){return hero},openChest,CHESTS,switchClass,pickClass,openMap,travel,portrait,tryMove,colliders,get maxHp(){return stat.maxHp},hazards,stick,potion,bossIntro(t,x,z){H.x=x;H.z=z+9;bossSpawn(t,x,z)},perf(){renderer.info.autoReset=false;renderer.info.reset();frame(last+33);const r=renderer.info.render;const o={calls:r.calls,tris:r.triangles};renderer.info.autoReset=true;return o},spawn,step(){frame(last+1000/30)},reach(){const R0=.45,N=220,ok=(x,z)=>{if(!walkable(x,z))return false;const p={x,z};for(const c of colliders)pushOut(p,R0,c);return Math.hypot(p.x-x,p.z-z)<.05};const seen=new Set(['110,119']),q=[[110,119]];while(q.length){const[i,j]=q.pop();for(const[a,b] of[[1,0],[-1,0],[0,1],[0,-1]]){const u=i+a,v=j+b,k=u+','+v;if(u<0||v<0||u>=N||v>=N||seen.has(k)||!ok(u-110,v-110))continue;seen.add(k);q.push([u,v])}}
+window.__g={get tr(){return tr},get ultra(){return ultra},setQuality,get leaves(){return leaves},get lfMat(){return lfMat},applyTier,get tier(){return tier},get wx(){return wx},get uWet(){return uWet},kilat,bangunUlang,fresh,gainXp,levelCap,rajaTumbang,get AC(){return AC},SFX,SONG,musicStep,stepSound,settings,setArea(a){curArea=a},setFight(f,b){inFight=f;bossNow=b},get volIdx(){return volIdx},get cur(){return curArea},get musicBus(){return musicBus},get sfxBus(){return sfxBus},scene,charge,ultimate,arenaStart,makeElite,get rainG(){return rainHi?+rainHi.gain.value.toFixed(4):-1},get mood(){return mood},get sun(){return sun},setT(v){T=v},get nightK(){return nightK},dunEnter,dunLeave,get Dun(){return Dun},GATE,PROJECTS,buildProject,choosePet,get pet(){return pet},petMenu,gateMenu,projectMenu,equip,gearMenu,get hero(){return hero},openChest,CHESTS,switchClass,pickClass,openMap,travel,portrait,tryMove,colliders,get maxHp(){return stat.maxHp},hazards,stick,potion,bossIntro(t,x,z){H.x=x;H.z=z+9;bossSpawn(t,x,z)},perf(){renderer.info.autoReset=false;renderer.info.reset();frame(last+33);const r=renderer.info.render;const o={calls:r.calls,tris:r.triangles};renderer.info.autoReset=true;return o},spawn,step(){frame(last+1000/30)},reach(){const R0=.45,N=220,ok=(x,z)=>{if(!walkable(x,z))return false;const p={x,z};for(const c of colliders)pushOut(p,R0,c);return Math.hypot(p.x-x,p.z-z)<.05};const seen=new Set(['110,119']),q=[[110,119]];while(q.length){const[i,j]=q.pop();for(const[a,b] of[[1,0],[-1,0],[0,1],[0,-1]]){const u=i+a,v=j+b,k=u+','+v;if(u<0||v<0||u>=N||v>=N||seen.has(k)||!ok(u-110,v-110))continue;seen.add(k);q.push([u,v])}}
 const near=(x,z,r)=>{for(let a=-r;a<=r;a++)for(let b=-r;b<=r;b++)if(Math.hypot(a,b)<=r&&seen.has((Math.round(x)+a+110)+','+(Math.round(z)+b+110)))return true;return false};
 const pts=[...CHESTS.map(c=>['peti',...c,2]),...MUSH.map(c=>['jamur',...c,1]),...ORE.map(c=>['bijih',...c,1]),...CP.map(c=>['cincin',...c,2]),...braziers.map(b=>['obor',b.x,b.z,2]),['patung',62,6,3],['akar',-72,8,3],['batu',62,-14,3],['ratu',0,-78,3],['raja',0,72,3],['dimas',-30,-74,3],['kemah',6,-48,4],...CAMPS.map(c=>[c.type,c.x,c.z,4])];
 return pts.filter(p=>!near(p[1],p[2],p[3])).map(p=>p.slice(0,3))},sim(sec){for(let i=0;i<sec*30;i++){const dt=1/30;T+=dt;curDt=dt;if(cine>0){cine-=dt;if(cine<=0){$('cine').classList.remove('on');$('hud').classList.remove('cine')}}if(playing&&!paused){updateHero(dt);updateEnemies(dt);updateFx(dt);updateItems(dt);updateStory(dt);updateTimers(dt);updatePet(dt);updateDungeon(dt);updateRace(dt);updateCamps(dt);findNear();if(pendingPerks>0&&H.hp>0)choosePerk()}}},pauseRender(v){renderer.setAnimationLoop(v?null:frame)},get paused(){return paused},get race(){return race},get pots(){return S.pots},get S(){return S},H,enemies,items,get boss(){return bossNow},get R(){return R},begin:()=>begin(fresh()),talkDone(){const b=$('talk').querySelector('.main');if(!$('talk').hidden&&b){b.click();return true}return false},
@@ -3591,7 +3598,7 @@ function tandaPerangkat(){let g='';try{const gl=renderer.getContext(),x=gl.getEx
 const baca=()=>{try{return JSON.parse(localStorage.getItem(KEY))}catch(e){return null}};
 /* pasang tingkat grafis lalu ukur: bilas dulu 0,45 dtk (kompilasi shader dan buffer baru), kemudian rata-rata selama 1,1 dtk */
 async function ukur(n){
-  applyTier(n);
+  ultra=false;applyTier(n);
   let t=await raf(),w=t+450,lambat=0;
   while(t<w){const x=await raf();if(x-t>200&&++lambat>=2)return{fps:0,p95:999};t=x}
   let ds=[],prev=await raf(),end=prev+1100;lambat=0;
@@ -3614,7 +3621,7 @@ async function uji(){
     }
   }catch(e){pilih=2}
   clearTimeout(jaga);
-  fps.tier=pilih;fps.dropped=pilih>0;fps.slow=fps.calm=0;fps.wait=2;applyTier(pilih);savePrefs();
+  fps.tier=pilih;fps.dropped=pilih>0;fps.slow=fps.calm=0;fps.wait=2;fps.ultra=false;fps.noUltra=false;fps.up=0;applyQ();savePrefs();
   try{localStorage.setItem(KEY,JSON.stringify({sig:tandaPerangkat(),tier:pilih,at:Date.now()}))}catch(e){}
   isi.style.transform='scaleX(1)';bar.hidden=true;tampil();kunci(false);jalan=false;
 }
