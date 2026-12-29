@@ -91,3 +91,17 @@ function ubahBahasa(){
   terapkanBahasa();
 }
 terapkanBahasa();
+/* pilihan bahasa saat pertama kali membuka game */
+(()=>{
+  let ada=false;try{ada=localStorage.getItem(LANGKEY)!==null}catch(e){ada=true}
+  if(ada||navigator.webdriver)return;
+  const o=document.createElement('div');o.id='bhs';o.setAttribute('role','dialog');o.setAttribute('aria-modal','true');o.setAttribute('aria-label','Language / Bahasa');
+  o.innerHTML='<div class="bhs-box"><h2>Penjaga Lentera</h2><p>Pilih bahasa<br><span>Choose your language</span></p><div class="bhs-row"><button type="button" data-l="id">Bahasa Indonesia</button><button type="button" data-l="en">English</button></div><small>Bisa diubah nanti di Pengaturan<br>You can change this later in Settings</small></div>';
+  o.addEventListener('click',e=>{
+    const b=e.target.closest('button[data-l]');if(!b)return;
+    LANG=b.dataset.l;try{localStorage.setItem(LANGKEY,LANG)}catch(x){}
+    terapkanBahasa();o.remove();
+  });
+  document.body.append(o);
+  const f=o.querySelector('button');if(f)f.focus();
+})();
