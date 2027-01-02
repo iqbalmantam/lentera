@@ -85,8 +85,10 @@ function merge(parts,smoothN){
   if(smoothN)g.setAttribute('normal',new THREE.Float32BufferAttribute(nor,3));else g.computeVertexNormals();
   return g;
 }
-const BOX=(w,h,d)=>new THREE.BoxGeometry(w,h,d), CYL=(a,b,h,s=8)=>new THREE.CylinderGeometry(a,b,h,s),
-  CONE=(r,h,s=8)=>new THREE.ConeGeometry(r,h,s), ICO=(r,d=0)=>new THREE.IcosahedronGeometry(r,d);
+const HQ=(()=>{try{const p=JSON.parse(localStorage.getItem('penjaga-lentera-v1-pref'));return !!p&&(p.quality==='ultra'||(p.quality==='auto'&&p.hq===1))}catch(e){return false}})();
+const SQ=n=>HQ?Math.round(n*1.75):n;
+const BOX=(w,h,d)=>new THREE.BoxGeometry(w,h,d), CYL=(a,b,h,s=8)=>new THREE.CylinderGeometry(a,b,h,SQ(s)),
+  CONE=(r,h,s=8)=>new THREE.ConeGeometry(r,h,SQ(s)), ICO=(r,d=0)=>new THREE.IcosahedronGeometry(r,d+(HQ&&d<2?1:0));
 const vmat=new THREE.MeshStandardMaterial({vertexColors:true,flatShading:true,roughness:.82,metalness:.02});
 function mesh(parts,mat=vmat,parent=scene){const m=new THREE.Mesh(merge(parts),mat);m.castShadow=m.receiveShadow=true;parent.add(m);return m}
 const emissive=(color,i=1.6)=>new THREE.MeshStandardMaterial({color:0x111111,emissive:C(color),emissiveIntensity:i,flatShading:true});
@@ -125,7 +127,7 @@ function groundColor(x,z,h,bare){
   c.multiplyScalar(.93+fbm(x*.3,z*.3)*.13);return c;
 }
 (function terrain(){
-  const n=6,size=240/n,seg=coarse?30:40;
+  const n=6,size=240/n,seg=(coarse?30:40)*(HQ?1.5:1)|0;
   /* peta jalan & alun-alun + derau detail, dihitung sekali lalu dipakai per piksel */
   const tex=(N,fill)=>{const d=new Uint8Array(N*N*4);for(let j=0;j<N;j++)for(let i=0;i<N;i++)fill(d,(j*N+i)*4,i,j);const t=new THREE.DataTexture(d,N,N);t.magFilter=THREE.LinearFilter;t.minFilter=THREE.LinearMipmapLinearFilter;t.generateMipmaps=true;t.wrapS=t.wrapT=THREE.RepeatWrapping;t.needsUpdate=true;return t};
   const splat=tex(512,(d,o,i,j)=>{const x=i/512*240-120,z=j/512*240-120;d[o]=clamp(1-pathDist(x,z)/6,0,1)*255;d[o+1]=clamp(1-(Math.hypot(x,z)-5)/6,0,1)*255;d[o+3]=255});
@@ -150,7 +152,7 @@ function groundColor(x,z,h,bare){
       float pat=texture2D(uDet,vG/37.+.31).g,sa=texture2D(uDet,vG*1.9).g,sb=texture2D(uDet,vG*3.7+.5).r;
       diffuseColor.rgb*=mix(vec3(1.),mix(vec3(1.1,1.03,.8),vec3(.9,1.07,.9),smoothstep(.3,.7,pat)),nb*dk*.6);
       diffuseColor.rgb*=1.+(smoothstep(.8,.92,sa)*.5-smoothstep(.12,.0,sb)*.5)*.14*nb;
-      float peb=smoothstep(.84,.9,texture2D(uDet,vG*2.6+.17).g);diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*.72+vec3(.05,.045,.04),peb*path*.55);}}`)};
+      float peb=smoothstep(.84,.9,texture2D(uDet,vG*2.6+.17).g);diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*.72+vec3(.05,.045,.04),peb*path*.55);}}`);pbrInject(sh)};
   for(let cx=0;cx<n;cx++)for(let cz=0;cz<n;cz++){
     const g=new THREE.PlaneGeometry(size,size,seg,seg);g.rotateX(-Math.PI/2);g.translate(-120+(cx+.5)*size,0,-120+(cz+.5)*size);
     const a=g.attributes.position,col=new Float32Array(a.count*3),nor=g.attributes.normal,nv=new V3();let top=-9;
@@ -369,7 +371,7 @@ function updateMood(area,progress,dt,force,extra=0){
   mood.int=lerp(mood.int,m[3]*(1-gloom*.38),k);mood.night=lerp(mood.night,clamp(m[4]+gloom*.75,0,1),k);
   const u=sky.material.uniforms;u.top.value.copy(mood.top).convertSRGBToLinear();u.mid.value.copy(mood.mid).convertSRGBToLinear();u.sun.value.copy(mood.sun).convertSRGBToLinear();u.night.value=mood.night;
   scene.fog.color.copy(mood.mid).convertSRGBToLinear();sun.color.copy(mood.sun);sun.intensity=mood.int;hemi.color.copy(mood.mid).lerp(C('#ffffff'),.45);
-  hemi.intensity=.78-mood.night*.2;heroLight.intensity=.2+mood.night*1.1;
+  hemi.intensity=(.78-mood.night*.2)*(scene.environment?.62:1);heroLight.intensity=.2+mood.night*1.1;
   lamps.forEach(l=>l.material.opacity=.25+mood.night*.55);
 }
 

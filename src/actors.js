@@ -2,12 +2,12 @@
 const rimColor={value:new THREE.Color(.55,.68,1)};
 /* bahan karakter: bayangan halus dan cahaya tepi agar siluet terbaca di latar apa pun */
 function rimShader(s){s.uniforms.rimColor=rimColor;s.fragmentShader='uniform vec3 rimColor;\n'+s.fragmentShader.replace('#include <emissivemap_fragment>',
-  '#include <emissivemap_fragment>\nfloat rim=pow(1.-clamp(dot(normal,normalize(vViewPosition)),0.,1.),2.6);totalEmissiveRadiance+=rimColor*rim*.42+diffuseColor.rgb*.07;')}
+  '#include <emissivemap_fragment>\nfloat rim=pow(1.-clamp(dot(normal,normalize(vViewPosition)),0.,1.),2.6);totalEmissiveRadiance+=rimColor*rim*.42+diffuseColor.rgb*.07;');pbrInject(s)}
 function actorMat(){const m=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.62,metalness:.08,emissive:new THREE.Color(0,0,0)});m.onBeforeCompile=rimShader;return m}
 function pivot(parent,x,y,z){const g=new THREE.Group();g.position.set(x,y,z);parent.add(g);return g}
 function linGeo(parts){const g=merge(parts,true);const a=g.attributes.color.array;for(let i=0;i<a.length;i++)a[i]=Math.pow(a[i],2.2);g.attributes.color.lin=true;g.userData.lin=true;return g}
 function limb(parent,parts,mat){const m=new THREE.Mesh(linGeo(parts),mat);m.castShadow=true;m.receiveShadow=true;parent.add(m);return m}
-const BALL=(r,w=14,h=10)=>new THREE.SphereGeometry(r,w,h),CAP=(a,b,h)=>new THREE.CylinderGeometry(a,b,h,12),RING=(r,t)=>new THREE.TorusGeometry(r,t,8,18);
+const BALL=(r,w=14,h=10)=>new THREE.SphereGeometry(r,SQ(w),SQ(h)),CAP=(a,b,h)=>new THREE.CylinderGeometry(a,b,h,SQ(12)),RING=(r,t)=>new THREE.TorusGeometry(r,t,SQ(8),SQ(18));
 function humanoid(o){
   const g=new THREE.Group(),mat=actorMat(),skin=o.skin||'#f0b98f',body=pivot(g,0,0,0),trim=o.trim||'#ffffff',boot='#4a2f22',gold='#ffd35a';
   const torso=pivot(body,0,.95,0),head=pivot(body,0,1.62,0);
